@@ -24,7 +24,7 @@
  const saving=$('savedPill').closest('.group');
  // Reset actions are deliberately separate from everyday save controls.
  const reset=$('ctl-reset');
- $('v-power').append(category('Restore defaults',[reset], 's3'));
+ $('v-power').append(category('Reload & restore defaults',[reset], 's3'));
  const oldSave=$('ctl-save');oldSave.querySelector('button').remove();
  const tuneStatus=$('ctl-tSave');
  const ledStatus=document.createElement('div');ledStatus.className='ctl';ledStatus.id='ctl-ltSave';
@@ -48,9 +48,11 @@
   const h=document.createElement('h3');h.textContent=title;
   s.append(h,...nodes);return s;
  }
- const globalLights=document.createElement('div');globalLights.className='group global-lights';
- globalLights.innerHTML='<div class="group-hd"><h2>All effects</h2></div>';
- globalLights.append(
+ // Tuning that affects every effect. A dropdown like every other tuning group
+ // (Sound and Settings fold theirs too); it used to be a long open card that
+ // pushed the per-effect groups off the screen.
+ const globalLights=category('All effects',[]);globalLights.classList.add('global-lights');
+ globalLights.querySelector('.category-body').append(
   subsection('Music sensitivity',take(['tSpecBass','tSpecMid','tSpecTreb','tSpecFloor','tSpecRel','tSpecBassHz']),'s3'),
   subsection('Reaction smoothing',take(['lEnvAtk','lEnvRel'])),
   subsection('Idle behaviour',take(['lIdleMs','lIdleBr'])));
@@ -61,7 +63,7 @@
  const lightCategories=[
   category('Bass Pulse',[pulseRange,...take(['lBassGate','lBassRel','lBassFloor','lBassKick'])]),
   category('Colour Flow',take(['lFlowBr','lFlowTrig','lFlowGlint'])),
-  category('Spectrum', [Object.assign(document.createElement('p'),{className:'hint',textContent:'Seven frequency bands across the front, bass on the left to treble on the right, each green → yellow → red by its own level. When a band jumps well above its recent level, the back flashes that band\'s colour: red for bass through to blue and white for treble.'})]),
+  category('Spectrum', [Object.assign(document.createElement('p'),{className:'hint',textContent:'Seven frequency bands across the front at full brightness (quiet bands go dark), bass on the left to treble on the right; each band\'s colour shows its level, green → yellow → red. When a band jumps well above its recent level, the back gives a soft flash of that band\'s colour: red for bass through to blue and white for treble.'}),...take(['lSpecSens','lSpecFloor','lSpecTreb','lSpecPeak'])]),
   category('Strobe',take(['lStrHzLo','lStrHzHi','lStrTrig','lStrPulse','lStrGap'])),
   category('Comet',take(['lCometMs','lCometTail','lCometBass'])),
   category('Sparkle',take(['lSparkle','lFade','lSparkTrig']))
@@ -73,31 +75,48 @@
   $('v-power').append(group);fold(group);
  }
  advanced.remove();
- const saveButtons=[],messages=[];
- let saveResults=null;
+ // ---- Save: one floating bar above the nav island (4.0) ----
+ // Hidden while everything is saved; slides up when something isn't, on
+ // every page, and doubles as the unsaved-changes banner. Settings that
+ // save themselves (volume limits, battery saver, brightness, volume) never
+ // bring it up.
+ let saveResults=null, saveShownUntil=0;
  // Order matters. ltSave writes ~25 values to the LED board's flash, and
  // while a flash write runs that board can't service its UART - the S3's
  // replies to save/tSave, arriving in the middle of it, were being lost, so
  // the app reported "incomplete" even when every board had saved. Running
- // the three one at a time, LED-only work first, keeps replies out of that
- // window.
+ // them one at a time, LED-only work first, keeps replies out of that window.
  const saveCommands=['ltSave','save','tSave','cSave'];
- const saveNames={cSave:'audio curves',ltSave:'lighting tuning',save:'sound & lighting settings',tSave:'sound tuning'};
+ const saveNames={cSave:'audio curves',ltSave:'lighting tuning',save:'sound & lighting settings',tSave:'sound tuning',pwSave:'battery settings'};
+ // Keys whose changes only last until restart unless saved.
+ const SAVABLE=/^(hpf|lim|benh|sfxvol|eq\d{2,3}|capOn|cap[VC]\d|t(?!(Save|Get|Reset)$)[A-Z]\w*|l(?!(Save|Get|Reset)$)[A-Z]\w*|c[boe][01]|pw(V25|V10|V0|Mute|Unmute|AvgSec|PctSec|Led|S\d{1,2}|G\d|SocReset|SagReset))$/;
+ const unsaved=new Set();
+ const needsPw=()=>[...unsaved].some(k=>k.startsWith('pw'));
+ // Changing the light effect doesn't count: you switch effects all night, and
+ // the bar popping up every time would be noise. Save still stores the current
+ // effect as the startup one when you do press it.
+ const anyUnsaved=()=>unsaved.size>0||state.saved===false;
+ const bar=document.createElement('div');bar.className='save-bar';bar.id='saveBar';bar.setAttribute('role','status');
+ bar.innerHTML='<span class="save-bar-text" id="saveBarText"></span><button type="button" class="save-bar-btn" id="saveBarBtn">Save</button>';
+ document.body.append(bar);
+ const barBtn=$('saveBarBtn');barBtn.addEventListener('click',saveAll);
  function paintSave(){
-  const busy=saveResults&&Object.values(saveResults).includes('pending');
-  const ready=goldReady('s3');
-  saveButtons.forEach(b=>{b.disabled=!ready||!!busy;b.textContent=busy?'Saving…':'Save settings & tuning';});
-  let message='Saves sound, audio curves and lighting for the next startup.';
-  if(saveResults){
-   if(busy)message='Waiting for the speaker to confirm all settings.';
-   else if(Object.values(saveResults).every(s=>s==='ok'))message='Sound and lighting settings and tuning saved.';
-   else{
-    const failed=saveCommands.filter(k=>saveResults[k]!=='ok').map(k=>saveNames[k]);
-    message='Save incomplete - not saved: '+failed.join(', ')+'. Check the board connection and try again.';
-   }
-  }
-  messages.forEach(m=>{m.textContent=message;m.classList.toggle('save-error',!!saveResults&&!busy&&Object.values(saveResults).some(s=>s!=='ok'));});
+  const busy=!!saveResults&&Object.values(saveResults).includes('pending');
+  const done=!!saveResults&&!busy;
+  const failed=done?Object.keys(saveResults).filter(k=>saveResults[k]!=='ok'):[];
+  let text='Unsaved changes', show=anyUnsaved(), err=false;
+  if(busy){text='Saving…';show=true;}
+  else if(done&&failed.length){text='Not saved: '+failed.map(k=>saveNames[k]).join(', ')+'. Check the connection and try again.';show=true;err=true;}
+  else if(done&&Date.now()<saveShownUntil){text='Saved';show=true;}
+  bar.classList.toggle('show',show&&!!device?.gatt?.connected);
+  bar.classList.toggle('error',err);bar.classList.toggle('ok',done&&!failed.length&&!anyUnsaved());
+  document.body.classList.toggle('has-savebar',bar.classList.contains('show'));
+  $('saveBarText').textContent=text;
+  barBtn.hidden=busy||(done&&!failed.length&&!anyUnsaved());
+  barBtn.textContent=err?'Retry':'Save';
+  barBtn.disabled=!goldReady('s3')||busy;
  }
+ window.larbySaveState=()=>({unsaved:[...unsaved],shown:bar.classList.contains('show'),text:$('saveBarText').textContent});
  // Resolves once this command has an answer (ok, bad, or the app's own
  // timeout marking it failed).
  function waitForSave(k){
@@ -106,31 +125,35 @@
  async function saveAll(){
   if(window.larbyCurveUnapplied?.()){alert('Apply your curve edits before saving.');return;}
   if(!goldReady('s3')||saveResults&&Object.values(saveResults).includes('pending'))return;
-  saveResults=Object.fromEntries(saveCommands.map(k=>[k,'pending']));paintSave();
-  for(const k of saveCommands){send(k,'1',k,'1');await waitForSave(k);}
+  const cmds=[...saveCommands];if(needsPw()&&goldReady('bt'))cmds.push('pwSave');
+  const savedKeys=[...unsaved];
+  saveResults=Object.fromEntries(cmds.map(k=>[k,'pending']));paintSave();
+  for(const k of cmds){send(k,'1',k,'1');await waitForSave(k);}
+  if(Object.values(saveResults).every(r=>r==='ok')){
+   savedKeys.forEach(k=>unsaved.delete(k));
+   saveShownUntil=Date.now()+2500;setTimeout(()=>{if(saveResults&&Date.now()>=saveShownUntil){saveResults=null;paintSave();}},2600);
+  }
+  paintSave();
  }
- function toolbar(view,loadButtons){
-  const bar=document.createElement('div');bar.className='group save-toolbar';
-  const heading=document.createElement('div');heading.className='group-hd';heading.innerHTML='<h2>Save settings & tuning</h2>';
-  const actions=document.createElement('div');actions.className='save-actions';
-  const button=document.createElement('button');button.className='pair save-all';button.addEventListener('click',saveAll);saveButtons.push(button);
-  actions.append(button,...loadButtons);
-  const message=document.createElement('p');message.className='hint save-message';message.setAttribute('role','status');messages.push(message);
-  bar.append(heading,actions,message);view.prepend(bar);
- }
- loadDSP.textContent='Reload DSP settings';loadDSP.dataset.board='s3';
+ const beforeResolve=resolveAck;
+ resolveAck=function(a){const p=pending.get(a.seq);beforeResolve(a);
+  if(p&&['ok','clamp'].includes(a.r)&&SAVABLE.test(p.key)){unsaved.add(p.key);if(saveResults&&!Object.values(saveResults).includes('pending'))saveResults=null;paintSave();}};
+ // The reload buttons used to sit in the save toolbars; they live with
+ // Restore defaults now, out of the way.
+ loadDSP.textContent='Reload sound settings';loadDSP.dataset.board='s3';
  loadLights.textContent='Reload lighting settings';
- // Lighting sensitivity is DSP tuning, so reload both sets from Lighting.
  const loadSensitivity=document.createElement('button');loadSensitivity.textContent='Reload music sensitivity';loadSensitivity.dataset.board='s3';
  loadSensitivity.addEventListener('click',()=>send('tGet','1','tGet','1'));
- toolbar(sound,[loadDSP]);toolbar(lights,[loadLights,loadSensitivity]);
+ const reloadRow=document.createElement('div');reloadRow.className='row reload-row';
+ const reloadHint=Object.assign(document.createElement('p'),{className:'hint',textContent:'Throw away unsaved changes in the app and show what the speaker has.'});
+ reloadRow.append(loadDSP,loadLights,loadSensitivity);
+ reset.closest('.category-body').prepend(reloadHint,reloadRow);
  const beforeSetCtl=setCtl;
- setCtl=function(id,status,message){beforeSetCtl(id,status,message);if(saveResults&&saveCommands.includes(id)){saveResults[id]=status;paintSave();}else if(status==='pending'&&saveResults&&!Object.values(saveResults).includes('pending')){saveResults=null;paintSave();}};
+ setCtl=function(id,status,message){beforeSetCtl(id,status,message);if(saveResults&&id in saveResults){saveResults[id]=status;paintSave();}};
  const beforeRender=render;
  render=function(){beforeRender();
-  if(!device?.gatt?.connected&&saveResults){for(const k of saveCommands)if(saveResults[k]==='pending')saveResults[k]='gone';}
+  if(!device?.gatt?.connected&&saveResults){for(const k in saveResults)if(saveResults[k]==='pending')saveResults[k]='gone';}
   paintSave();
-  document.querySelector('.island [data-v=lights]').classList.toggle('pending',state.ledsaved===false);
  };
  // Disconnect here refers to the app's BLE control connection, not audio pairing.
  const connection=document.createElement('div');connection.className='group home-connection';
@@ -139,8 +162,11 @@
  $('disconnectControl').addEventListener('click',()=>{if(device?.gatt?.connected)device.gatt.disconnect();});
  // Independent columns remove empty grid rows. On phones, preserve DOM order.
  const desktop=matchMedia('(min-width: 761px)');
+ function soundShown(){return soundCategories.filter(g=>g&&!g.hidden&&!/Loudness contour|Limiter/.test(g.querySelector('summary')?.textContent||''));}
  const layouts=[{view:home,items:[audio,effects,bass,connection],columns:[[audio,bass],[effects,connection]]},
-  {view:sound,items:soundCategories,columns:[[soundCategories[0],soundCategories[1],soundCategories[4]],[soundCategories[2],soundCategories[3],soundCategories[5],soundCategories[6]]]},
+  // Columns from whatever Sound groups exist, alternating. Fixed indices
+  // broke (and printed "undefinedundefined") once retired groups went away.
+  {view:sound,items:soundCategories,columns:[soundShown().filter((_,i)=>i%2===0),soundShown().filter((_,i)=>i%2===1)]},
   // The All effects group is in items but in no column, so on desktop it
   // stays full width above the two columns of per-effect groups.
   {view:lights,items:[globalLights,...lightCategories],columns:[lightCategories.filter((_,i)=>i%2===0),lightCategories.filter((_,i)=>i%2===1)]}];

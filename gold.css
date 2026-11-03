@@ -52,8 +52,11 @@ dialog{width:min(440px,calc(100% - 36px));background:var(--card);color:var(--ink
 .gold-audio .bass-group{border-radius:0}
 #v-panel .ctl{margin-bottom:0}
 #v-panel .ctl-msg:empty{display:none}
-#v-panel .ctl>.state{display:none}
-#v-panel .ctl[data-s=pending]>.state,#v-panel .ctl[data-s=bad]>.state,#v-panel .ctl[data-s=gone]>.state,#v-panel .ctl[data-s=clamp]>.state{display:block}
+/* Status bar under a control: only while it has something to say (sending,
+   confirmed, limited, failed), on every page. Idle it drew a stray grey line. */
+.ctl>.state{display:none}
+.ctl[data-s=pending]>.state,.ctl[data-s=ok]>.state,.ctl[data-s=bad]>.state,.ctl[data-s=gone]>.state,.ctl[data-s=clamp]>.state{display:block}
+.ctl-msg:empty{display:none}
 .gold-audio .dial-shell{margin-bottom:-22px}
 .scene-note:empty{display:none}
 #connectBtn{background:var(--accent);color:var(--onaccent)}
@@ -148,3 +151,8 @@ body:not([data-page=panel])>.hero{display:none}
 .global-lights .global-sub .ctl:last-child{margin-bottom:0}
 .global-lights .ctl-msg:empty{display:none}
 @media(min-width:761px){#v-lights>.global-lights{grid-column:1/-1}}
+/* Home on phones is flat sections divided by hairlines; Connection was the one
+   boxed card. */
+@media(max-width:760px){.home-connection{background:none;border:0;border-top:1px solid var(--hair);border-radius:0;padding:20px 0;width:100%;box-shadow:none}}
+/* Laptop Sound page: the full-width groups above the two columns were touching. */
+@media(min-width:761px){#v-sound>.group,#v-sound>details{margin-bottom:20px}}

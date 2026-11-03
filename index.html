@@ -84,8 +84,6 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 /* LarbyBox LED 2.5 effect previews */
 .hero-canvas[data-fx=colourflow]{background:linear-gradient(120deg,#3dd0dc,#4a8ef0,#a765e0,#e05ca7);background-size:220% 100%;animation:hFlow 8s linear infinite}
 .hero-canvas[data-fx=colourflow] .hero-fx i{display:none}
-.hero-canvas[data-fx=wave]{background:linear-gradient(to bottom,#08090c 0 18%,#fff 22%,#63c9ff 28%,#7656e8 40%,#101015 62%,#08090c 100%);background-size:100% 220%;animation:hDepthWave 2.1s ease-in-out infinite alternate}
-.hero-canvas[data-fx=wave] .hero-fx i{display:none}
 .hero-canvas[data-fx=strobe]{background:#080808;animation:hStrobe 1.1s steps(1) infinite}
 .hero-canvas[data-fx=strobe] .hero-fx i{display:none}
 .hero-canvas[data-fx=comet]{background:linear-gradient(115deg,#0f0f10 15%,#3dd0dc 35%,#a765e0 46%,#fff 50%,#0f0f10 58%);background-size:240% 100%;animation:hFlow 5s linear infinite}
@@ -93,7 +91,6 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 .hero-canvas[data-fx=sparkle]{background:radial-gradient(circle at 18% 34%,#fff 0 2px,transparent 3px),radial-gradient(circle at 49% 67%,#c86bff 0 1.7px,transparent 2.6px),radial-gradient(circle at 78% 28%,#fff 0 1.4px,transparent 2.4px),#08080b}
 .hero-canvas[data-fx=sparkle] .hero-fx i{display:none}
 @keyframes hFlow{from{background-position:0 0}to{background-position:220% 0}}
-@keyframes hDepthWave{0%{background-position:0 130%}100%{background-position:0 -80%}}
 .a-colourflow{background:linear-gradient(120deg,#3dd0dc,#4a8ef0,#a765e0,#e05ca7)}
 .a-wave{background:linear-gradient(to bottom,#08090c 0 20%,#fff 26%,#4a8ef0 34%,#a765e0 46%,#0c0c10 72%)}
 .a-strobe{background:linear-gradient(100deg,#fff 0 44%,#111 45% 55%,#a765e0 56% 100%)}
@@ -212,7 +209,29 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .soc-cell span{font-size:12px;color:var(--faint)}
 
 /* Battery volume cap curve: compact chart + five volt/cap pairs */
+.save-bar{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,140%);opacity:0;pointer-events:none;
+  z-index:60;display:flex;align-items:center;gap:12px;width:min(calc(100% - 32px),480px);padding:10px 10px 10px 18px;border-radius:999px;
+  background:#232427f2;border:1px solid var(--hair);box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(14px);transition:transform .22s ease,opacity .22s ease}
+.save-bar.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.save-bar-text{flex:1;font-size:13px;font-weight:600;color:var(--live)}
+.save-bar.ok .save-bar-text{color:var(--good)}
+.save-bar.error{border-radius:16px}.save-bar.error .save-bar-text{color:var(--bad);font-size:12px}
+.save-bar-btn{flex:none;min-width:92px;min-height:40px;border-radius:999px;border:0;background:var(--accent);color:var(--onaccent);font-weight:700;font-size:14px}
+.save-bar-btn[hidden]{display:none}
+@media(min-width:761px){.save-bar{bottom:28px}}
+body.has-savebar main{padding-bottom:84px}
+.reload-row{flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ctl.missing{opacity:.45}
+.vol12-off{display:none}
+#ctl-vol12.missing .vol12-off{display:block}
 .cap-toggle{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
+#v-panel #saverGroup,#saverGroup{background:none;border:0;border-top:1px solid var(--hair);border-radius:0;box-shadow:none;padding:16px 0 0;margin:18px 0 0}
+#saverGroup #ctl-pwSaverPct{margin-top:12px}
+.saver-group .group-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.saver-group #saverPctSeg{margin-top:6px}
+.saver-group .setting-help{margin-top:10px}
+.saver-state{font-size:12px;font-weight:700;color:var(--dim)}
+.saver-on .saver-state{color:var(--accent)}
 .cap-toggle input{width:18px;height:18px;accent-color:var(--accent)}
 #capBox.loading{opacity:.35;pointer-events:none}
 #capBox.off #capChart,#capBox.off .cap-grid{opacity:.45}
@@ -488,13 +507,32 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <div class="group-hd"><h2>Bass</h2><span class="offline-note">DSP offline</span></div>
     <div class="ctl" id="ctl-stbass">
       <div class="seg" id="bassSeg">
-        <button data-v="0" class="on">Standard</button>
-        <button data-v="1">Bass 1</button>
-        <button data-v="2">Bass 2</button>
+        <button data-v="0" class="on">Mild</button>
+        <button data-v="1">Medium</button>
+        <button data-v="2">Strong</button>
       </div>
       <div class="state"></div>
-      <div class="ctl-msg" id="msg-stbass">Standard is the everyday sound. Bass 1 and Bass 2 add more bass on the same base curve.</div>
+      <div class="ctl-msg" id="msg-stbass">Mild is the everyday sound. Medium and Strong add more bass on the same base curve. The bass button on the speaker steps through them; its light goes pale yellow, orange, deep orange. The speaker always starts on Mild.</div>
     </div>
+  </div>
+
+  <!-- Battery saver lives on the BT board (it owns the battery), so it gates
+       on that board. The switch and the auto threshold save themselves. -->
+  <div class="group saver-group" data-board="bt" id="saverGroup">
+    <div class="group-hd"><h2>Battery saver</h2><span class="val saver-state" id="saverState">--</span>
+      <span class="offline-note">Bluetooth board offline</span></div>
+    <div class="ctl" id="ctl-pwSaver">
+      <label class="cap-toggle"><input type="checkbox" id="pwSaver"> Battery saver on</label>
+      <div class="state"></div><div class="ctl-msg" id="msg-pwSaver"></div>
+    </div>
+    <div class="ctl" id="ctl-pwSaverPct">
+      <div class="ctl-hd"><label>Turn on by itself at</label></div>
+      <div class="seg" id="saverPctSeg">
+        <button data-v="0">Never</button><button data-v="10">10%</button><button data-v="20">20%</button><button data-v="30">30%</button>
+      </div>
+      <div class="state"></div><div class="ctl-msg" id="msg-pwSaverPct"></div>
+    </div>
+    <p class="setting-help">Halves the bass boost, runs the lights at half brightness with only the front row lit (Comet still goes all the way round), and turns off the Spectrum back flash. Automatic saver switches off again 5% above the threshold. Never on the PSU. Saved straight away. On the speaker: hold the media button for 10 seconds (falling chime = on, rising = off).</p>
   </div>
 </section>
 
@@ -505,16 +543,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <div class="group-hd"><h2>Tone</h2><em>one profile at a time</em>
       <span class="offline-note">DSP offline</span></div>
     <div class="seg" id="eqTabs" style="margin-bottom:8px">
-      <button data-v="0" class="on">Standard</button>
-      <button data-v="1">Bass 1</button>
-      <button data-v="2">Bass 2</button>
+      <button data-v="0" class="on">Mild</button>
+      <button data-v="1">Medium</button>
+      <button data-v="2">Strong</button>
     </div>
     <p class="hint" id="eqHint">Everyday sound: the tuned base curve with some extra bass.</p>
     <div class="card">
       <div class="ctl" id="ctl-eq">
         <div class="eqx" id="eqx" role="group" aria-label="11-band equaliser, gain per band in dB"></div>
         <div class="eq-actions"><button type="button" class="eq-base" id="eqBase">Base</button><span id="eqBaseNote">Sets all 11 bands of this profile to the tuned base curve</span></div>
-        <p class="setting-help">Drag a slider, or tap the number above it and type a value. First band is a low shelf, last a high shelf, the rest are bells. &minus;30 to +40 dB each; neighbouring bass boosts stack. High-pass and limiter still apply.</p>
+        <p class="setting-help">Drag a slider, or tap the number above it and type a value. First band is a low shelf, last a high shelf, the rest are bells. &minus;30 to +60 dB each; neighbouring bass boosts stack. High-pass and limiter still apply.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-eq"></div>
       </div>
     </div>
@@ -524,7 +562,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <div class="group-hd"><h2>System sounds</h2><span class="offline-note">DSP offline</span></div>
     <div class="card">
       <div class="ctl" id="ctl-sfxvol">
-        <div class="ctl-hd"><label for="sfxvol">SFX volume</label><span class="val" id="sfxvolVal">100%</span></div>
+        <div class="ctl-hd"><label for="sfxvol">Chime volume</label><span class="val" id="sfxvolVal">100%</span></div>
         <input type="range" id="sfxvol" min="0" max="100" step="1" value="100">
         <p class="setting-help">Global level for startup, pairing, battery and other system beeps. 100% is the current clean tested level.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-sfxvol"></div>
@@ -539,7 +577,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         <div class="ctl-hd"><label for="hpf">High-pass</label><span class="val" id="hpfVal">60 Hz</span></div>
         <input type="range" id="hpf" min="40" max="90" value="60">
         <div class="state"></div>
-        <div class="ctl-msg" id="msg-hpf">Below port tuning the cone unloads. Don't go under 55.</div>
+        <div class="ctl-msg" id="msg-hpf">Cuts everything below this steeply (48 dB per octave), even with the bass shelf boosted. 40&ndash;90 Hz. Below the port tuning (about 60 Hz) the cone unloads and moves much more, so go under 55 carefully and listen for flapping.</div>
       </div>
       <div class="ctl" id="ctl-lim">
         <div class="ctl-hd"><label for="lim">Limiter</label><span class="val" id="limVal">-6.0 dB</span></div>
@@ -553,9 +591,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <div class="group-hd"><h2>Volume ceilings</h2><em>by power source</em>
       <span class="offline-note">DSP offline</span></div>
     <div class="card">
+      <p class="setting-help">On the speaker's 0&ndash;115 scale. The volume dial on Home shows 100% at whichever limit is in force. The two limits save themselves straight away; the cap curve below is saved with Save.</p>
       <div class="ctl" id="ctl-vol12">
         <div class="ctl-hd"><label for="vol12">On battery</label><span class="val" id="vol12Val">90</span></div>
         <input type="range" id="vol12" min="0" max="115" value="90">
+        <p class="setting-help vol12-off">Not used while the battery cap follows the pack voltage: the curve below sets the battery limit.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-vol12"></div>
       </div>
       <div class="ctl" id="ctl-capOn">
@@ -577,10 +617,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         <div class="state"></div><div class="ctl-msg" id="msg-vol24"></div>
       </div>
       <div class="ctl" id="ctl-startvol">
-        <div class="ctl-hd"><label for="startvol">Startup volume</label><span class="val" id="startvolVal">50</span></div>
-        <input type="range" id="startvol" min="0" max="115" value="50">
+        <div class="ctl-hd"><label for="startvol">Startup volume</label><span class="val" id="startvolVal">50%</span></div>
+        <input type="range" id="startvol" min="0" max="100" value="50">
         <div class="state"></div>
-        <div class="ctl-msg" id="msg-startvol">Always comes back at this, not wherever you left it.</div>
+        <div class="ctl-msg" id="msg-startvol">Always comes back at this, not wherever you left it. A percentage of the battery limit, like the volume dial on battery. Saved straight away.</div>
       </div>
     </div>
   </div>
@@ -762,18 +802,6 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         <input type="range" id="lFlowGlint" min="0.25" max="3" step="0.05" value="1.45"><p class="setting-help">Overall white-glint density from music. Higher adds more sparkle while leaving the colour flow itself steady.</p><div class="state"></div><div class="ctl-msg" id="msg-lFlowGlint"></div>
       </div>
 
-      <div class="ctl" id="ctl-lWaveMs">
-        <div class="ctl-hd"><label for="lWaveMs">Wave one-way time</label><span class="val" id="lWaveMsVal">1050 ms</span></div>
-        <input type="range" id="lWaveMs" min="350" max="3000" step="50" value="1050"><p class="setting-help">Time for the wave to travel from the back of the port to the front. It then reverses and travels back continuously.</p><div class="state"></div><div class="ctl-msg" id="msg-lWaveMs"></div>
-      </div>
-      <div class="ctl" id="ctl-lWaveWid">
-        <div class="ctl-hd"><label for="lWaveWid">Wave thickness</label><span class="val" id="lWaveWidVal">58</span></div>
-        <input type="range" id="lWaveWid" min="18" max="120" step="2" value="58"><p class="setting-help">Depth width of the moving wave. Lower is a thin crest; higher makes a broad rolling wave.</p><div class="state"></div><div class="ctl-msg" id="msg-lWaveWid"></div>
-      </div>
-      <div class="ctl" id="ctl-lWaveMusic">
-        <div class="ctl-hd"><label for="lWaveMusic">Wave music influence</label><span class="val" id="lWaveMusicVal">22%</span></div>
-        <input type="range" id="lWaveMusic" min="0" max="1" step="0.05" value="0.22"><p class="setting-help">How much music nudges wave brightness and colour. Zero is a pure back-and-forth animation; higher is more reactive.</p><div class="state"></div><div class="ctl-msg" id="msg-lWaveMusic"></div>
-      </div>
 
       <div class="ctl" id="ctl-lStrHzLo">
         <div class="ctl-hd"><label for="lStrHzLo">Strobe slow rate</label><span class="val" id="lStrHzLoVal">5.0 Hz</span></div>
@@ -825,6 +853,22 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         <div class="ctl-hd"><label for="lBassKick">Bass Pulse colour change</label><span class="val" id="lBassKickVal">0.62</span></div>
         <input type="range" id="lBassKick" min="0.3" max="0.95" step="0.01" value="0.62"><p class="setting-help">How big a kick has to be to switch Bass Pulse to a new colour or colour combination. Lower changes colour more often; higher saves it for the biggest hits.</p><div class="state"></div><div class="ctl-msg" id="msg-lBassKick"></div>
       </div>
+      <div class="ctl" id="ctl-lSpecSens">
+        <div class="ctl-hd"><label for="lSpecSens">Spectrum sensitivity</label><span class="val" id="lSpecSensVal">1.40</span></div>
+        <input type="range" id="lSpecSens" min="0.5" max="4" step="0.05" value="1.4"><p class="setting-help">How quickly the front row turns from green through yellow to red. Higher reacts to quieter sound.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecSens"></div>
+      </div>
+      <div class="ctl" id="ctl-lSpecTreb">
+        <div class="ctl-hd"><label for="lSpecTreb">Spectrum treble lift</label><span class="val" id="lSpecTrebVal">0.80</span></div>
+        <input type="range" id="lSpecTreb" min="0" max="2" step="0.05" value="0.8"><p class="setting-help">Boosts the upper four bands so treble shows up next to bass. At 0.80 the top band is lifted 1.8x; 0 shows the raw balance.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecTreb"></div>
+      </div>
+      <div class="ctl" id="ctl-lSpecPeak">
+        <div class="ctl-hd"><label for="lSpecPeak">Spectrum back flash</label><span class="val" id="lSpecPeakVal">0.35</span></div>
+        <input type="range" id="lSpecPeak" min="0" max="1" step="0.05" value="0.35"><p class="setting-help">Brightness of the back flash on big peaks. 0 turns it off.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecPeak"></div>
+      </div>
+      <div class="ctl" id="ctl-lSpecFloor">
+        <div class="ctl-hd"><label for="lSpecFloor">Spectrum noise floor</label><span class="val" id="lSpecFloorVal">0.12</span></div>
+        <input type="range" id="lSpecFloor" min="0" max="0.5" step="0.01" value="0.12"><p class="setting-help">Bands quieter than this go dark, so the front row switches off when the music gets quiet. Raise it if quiet passages still light up; 0 keeps every band lit.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecFloor"></div>
+      </div>
       <div class="ctl" id="ctl-lSparkTrig">
         <div class="ctl-hd"><label for="lSparkTrig">Sparkle bass burst trigger</label><span class="val" id="lSparkTrigVal">0.58</span></div>
         <input type="range" id="lSparkTrig" min="0.2" max="0.95" step="0.01" value="0.58"><p class="setting-help">Bass level needed to throw the small extra sparkle cluster.</p><div class="state"></div><div class="ctl-msg" id="msg-lSparkTrig"></div>
@@ -838,7 +882,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
       <div class="ctl" id="ctl-lIdleBr">
         <div class="ctl-hd"><label for="lIdleBr">Idle brightness</label><span class="val" id="lIdleBrVal">35%</span></div>
         <input type="range" id="lIdleBr" min="0.05" max="1" step="0.05" value="0.35" aria-describedby="help-lIdleBr">
-        <p class="setting-help" id="help-lIdleBr">Peak brightness of the calm idle behaviour while nothing is playing, as a percentage of full brightness. Colour Flow and Comet keep moving at reduced intensity.</p>
+        <p class="setting-help" id="help-lIdleBr">Peak brightness of the calm idle behaviour while nothing is playing, as a percentage of full brightness. Colour Flow, Comet and Sparkle keep moving at reduced intensity; Bass Pulse, Strobe and Spectrum go dark.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-lIdleBr"></div>
       </div>
     </div>
@@ -882,7 +926,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         <div class="ctl-hd"><label for="pwMute">Mute cutoff</label><span class="val" id="pwMuteVal">12.00 V</span></div>
         <input type="range" id="pwMute" min="10" max="13.5" step="0.05" value="12" aria-describedby="help-pwMute">
         <div class="state"></div>
-        <p class="setting-help" id="help-pwMute">Audio stops here. Normally the same as the final warning.</p><div class="ctl-msg" id="msg-pwMute"></div>
+        <p class="setting-help" id="help-pwMute">Audio stops once the live voltage has stayed below this for 1.5 s, so a single bass hit can't cut it. Normally the same as the final warning.</p><div class="ctl-msg" id="msg-pwMute"></div>
       </div>
       <div class="ctl" id="ctl-pwUnmute">
         <div class="ctl-hd"><label for="pwUnmute">Resume above</label><span class="val" id="pwUnmuteVal">12.60 V</span></div>
@@ -920,7 +964,6 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <p class="hint" id="pwWarnHint" style="color:var(--bad)"></p>
     <div class="row" style="margin-top:12px">
       <button data-cmd="pwGet">Load current</button>
-      <button data-cmd="pwSave">Save thresholds</button>
       <button data-cmd="pwReset">Defaults</button>
     </div>
     <div class="ctl" id="ctl-pwGet"><div class="state"></div><div class="ctl-msg" id="msg-pwGet"></div></div>
@@ -929,44 +972,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
       <div class="ctl-msg" id="msg-pwSave"></div></div>
   </div>
 
+  <!-- Retired (4.0): the loudness contour did nothing to the sound. Kept as an
+       empty, hidden group only because layout.js places the Sound groups by
+       position. -->
   <div class="group" data-board="s3">
-    <div class="group-hd"><h2>Loudness contour</h2><span class="offline-note">DSP offline</span></div>
-    <p class="hint">The ear hears less bass at low levels, so quiet music sounds
-      thin. This lifts bass as volume comes down and removes it as volume rises
-      &mdash; which is also where excursion matters most. Set the boost to 0 to
-      turn it off entirely.</p>
-    <div class="card">
-      <div class="ctl" id="ctl-tLoudMax">
-        <div class="ctl-hd"><label for="tLoudMax">Boost when quiet</label><span class="val" id="tLoudMaxVal">7.0 dB</span></div>
-        <input type="range" id="tLoudMax" min="0" max="12" step="0.5" value="7" aria-describedby="help-tLoudMax">
-        <p class="setting-help" id="help-tLoudMax">Extra low-bass boost at very low volume, on top of the selected EQ profile. It decreases as volume rises. Zero requests no extra contour boost.</p>
-        <div class="state"></div><div class="ctl-msg" id="msg-tLoudMax"></div>
-      </div>
-      <div class="ctl" id="ctl-tLoudKnee">
-        <div class="ctl-hd"><label for="tLoudKnee">Fades out by</label><span class="val" id="tLoudKneeVal">75%</span></div>
-        <input type="range" id="tLoudKnee" min="0.2" max="1" step="0.05" value="0.75" aria-describedby="help-tLoudKnee">
-        <p class="setting-help" id="help-tLoudKnee">Volume level where the extra loudness boost fades to zero. Higher keeps the boost active further up the volume range. Your normal EQ profile still applies.</p>
-        <div class="state"></div>
-        <div class="ctl-msg" id="msg-tLoudKnee"></div>
-      </div>
-    </div>
+    <div class="group-hd"><h2>Loudness contour</h2></div>
   </div>
 
   <div class="group" data-board="s3">
     <div class="group-hd"><h2>Limiter</h2><span class="offline-note">DSP offline</span></div>
     <div class="card">
-      <div class="ctl" id="ctl-tLimAtk">
-        <div class="ctl-hd"><label for="tLimAtk">Limiter attack</label><span class="val" id="tLimAtkVal">0.5 ms</span></div>
-        <input type="range" id="tLimAtk" min="0.05" max="20" step="0.05" value="0.5" aria-describedby="help-tLimAtk">
-        <p class="setting-help" id="help-tLimAtk">How quickly the limiter detector responds to peaks, in milliseconds. Smaller values react faster; larger values allow longer transients before this stage reacts.</p>
-        <div class="state"></div><div class="ctl-msg" id="msg-tLimAtk"></div>
-      </div>
-      <div class="ctl" id="ctl-tLimRel">
-        <div class="ctl-hd"><label for="tLimRel">Limiter release</label><span class="val" id="tLimRelVal">120 ms</span></div>
-        <input type="range" id="tLimRel" min="10" max="1000" step="5" value="120" aria-describedby="help-tLimRel">
-        <p class="setting-help" id="help-tLimRel">How quickly the limiter detector settles after a peak. Larger values recover more slowly; smaller values recover faster but can make level changes more noticeable.</p>
-        <div class="state"></div><div class="ctl-msg" id="msg-tLimRel"></div>
-      </div>
     </div>
     <div class="row" style="margin-top:12px">
       <button data-cmd="tReset">Reset all DSP tuning</button>
@@ -1209,7 +1224,7 @@ function resolveAck(a){
   if ((p.key === 'pwReset' || p.key === 'pwSocReset' || p.key === 'pwSagReset') && ['ok','bad'].includes(a.r)) send('pwGet','1');
   if (/^pwG\d$/.test(p.key) && a.r === 'bad') send('pwGet','1');   // show what the speaker really has
   if (p.key === 'reset' && ['ok','bad'].includes(a.r)){ send('eqGet','1'); send('capGet','1'); }   // defaults back
-  if (a.r === 'ok') setCtl(p.ctl, 'ok', ({pwGet:'Current thresholds loaded.',pwSave:'Thresholds saved.',pwReset:'Defaults applied and saved.',pwSocReset:'Default curve applied. Save thresholds to keep it.',pwSagReset:'Sag fix switched off. Save thresholds to keep it.'})[p.key] || '');
+  if (a.r === 'ok') setCtl(p.ctl, 'ok', ({pwGet:'Current thresholds loaded.',pwSave:'Battery settings saved.',pwReset:'Defaults applied and saved.',pwSocReset:'Default curve applied. Save to keep it.',pwSagReset:'Sag fix switched off. Save to keep it.'})[p.key] || '');
   else if (a.r === 'clamp') { setCtl(p.ctl, 'clamp', 'Limited to ' + a.v + '.'); snapTo(p.key, a.v); }
   else if (a.r === 'gone')  setCtl(p.ctl, 'gone', 'That board is not responding.');
   else {
@@ -1222,8 +1237,8 @@ function resolveAck(a){
     const batteryDetail = sagPoint ? 'Rejected: enter a voltage between 0 and 3 V.'
       : socPoint ? 'Rejected: enter a voltage between 10 and 14.6 V.'
       : batterySetting ? 'Rejected: keep first > second > final, cutoff at or below final, and resume at least 0.15 V above cutoff.'
-      : p.key === 'pwSave' ? 'Thresholds could not be saved. Live settings remain active.'
-      : p.key === 'pwReset' ? 'Defaults applied, but could not be saved. Try Save thresholds again.' : detail;
+      : p.key === 'pwSave' ? 'Battery settings could not be saved. Live settings remain active.'
+      : p.key === 'pwReset' ? 'Defaults applied, but could not be saved. Try again.' : detail;
     setCtl(p.ctl, 'bad', batteryDetail);
     if (/^eq[0-2]\d{1,2}$/.test(p.key)) send('eqGet','1');   // show what the speaker really has
     if (/^cap(On|[VC]\d)$/.test(p.key)) send('capGet','1');
@@ -1241,6 +1256,7 @@ function snapTo(key, v){
     }
     refreshCapEditor(); return;
   }
+  if (key === 'pwSaver' || key === 'pwSaverPct'){ const n = Number(v); if (Number.isFinite(n)) state[key] = n; render(); return; }
   if (key === 'pwPctSec' || key === 'pwLed'){ state[key] = Number(v); refreshSocEditor(); return; }
   const sgm = /^pwG(\d)$/.exec(key);
   if (sgm){
@@ -1311,6 +1327,7 @@ function render(){
   chip('chipLed', conn, 'lights');
 
   document.querySelectorAll('[data-board=bt]').forEach(g => g.classList.toggle('offline', conn && !btUp));
+  refreshSaver();
   document.querySelectorAll('[data-board=s3]').forEach(g => g.classList.toggle('offline', conn && !s3Up));
 
   // While charging the BT board sends an estimate (see charge.ino), shown
@@ -1370,7 +1387,7 @@ function render(){
   // their own dirty flag, but the user pressed one Save button and thinks of
   // it as one speaker - so unsaved on either means unsaved, full stop.
   // Undefined (board absent) doesn't count as dirty; only an explicit false.
-  const dirtyBits = [state.saved, state.ledsaved];
+  const dirtyBits = [state.saved];   // the light effect isn't counted (see layout.js)
   const anyKnown = dirtyBits.some(v => v !== undefined);
   const anyDirty = dirtyBits.some(v => v === false);
   const pill = $('savedPill');
@@ -1380,10 +1397,9 @@ function render(){
   document.querySelector('.island button[data-v=sound]')
     ?.classList.toggle('pending', anyDirty);
   // Lights live on the Panel tab, so mark that one when they're what changed.
-  document.querySelector('.island button[data-v=panel]')
-    ?.classList.toggle('pending', state.ledsaved === false);
 
-  syncSlider('startvol', state.startvol);
+
+  syncStartVol();
   syncSlider('sfxvol', state.sfxvol);
   syncEqTabToActive();
   refreshEqEditor();
@@ -1493,10 +1509,49 @@ function bindSlider(id, ctlId, key, fmt){
     send(typeof key==='function' ? key() : key, el.value, ctlId, el.value, true));
   paint();
 }
+// ---- battery saver (BT board) ----
+// state.sv from the BT heartbeat: 0 off, 1 on (switch), 2 on (battery low),
+// 3 switched on but on the PSU. Switch and threshold come from pwGet.
+function saverPending(k){ return [...pending.values()].some(p => p.key === k); }
+function refreshSaver(){
+  const SAVER_TEXT = {0:'Off', 1:'On', 2:'On \u00b7 battery low', 3:'Waiting \u00b7 on PSU'};
+  const sv = Number(state.sv);
+  $('saverState').textContent = SAVER_TEXT[sv] || '--';
+  $('saverGroup').classList.toggle('saver-on', sv === 1 || sv === 2);
+  if (state.pwSaver !== undefined && !saverPending('pwSaver')) $('pwSaver').checked = !!Number(state.pwSaver);
+  if (state.pwSaverPct !== undefined && !saverPending('pwSaverPct'))
+    document.querySelectorAll('#saverPctSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === Number(state.pwSaverPct)));
+}
+$('pwSaver').addEventListener('change', e => {
+  state.pwSaver = e.target.checked ? 1 : 0;
+  send('pwSaver', String(state.pwSaver), 'pwSaver', state.pwSaver);
+});
+document.querySelectorAll('#saverPctSeg button').forEach(b => b.addEventListener('click', () => {
+  state.pwSaverPct = +b.dataset.v;
+  document.querySelectorAll('#saverPctSeg button').forEach(x => x.classList.toggle('on', x === b));
+  send('pwSaverPct', b.dataset.v, 'pwSaverPct', +b.dataset.v);
+}));
+
 bindSlider('vol','vol','vol');
 bindSlider('sfxvol','sfxvol','sfxvol', v => Math.round(+v)+'%'); bindSlider('bright','ledbright','ledbright');
 bindSlider('vol12','vol12','vol12'); bindSlider('vol24','vol24','vol24');
-bindSlider('startvol','startvol','startvol');
+// Startup volume is stored on the speaker's 0-115 scale but shown as a
+// percentage of the battery limit (the speaker always starts as if on
+// battery), to match the volume dial.
+function startVolBase(){ const b = Number(state.vol12); return b > 0 ? b : 115; }
+function syncStartVol(){
+  const el = $('startvol');
+  if (state.startvol === undefined || document.activeElement === el) return;
+  if ([...pending.values()].some(p => p.key === 'startvol')) return;
+  el.value = Math.min(100, Math.round(Number(state.startvol) / startVolBase() * 100));
+  $('startvolVal').textContent = el.value + '%';
+}
+$('startvol').addEventListener('input', () => { $('startvolVal').textContent = $('startvol').value + '%'; });
+$('startvol').addEventListener('change', () => {
+  const raw = Math.round(Number($('startvol').value) / 100 * startVolBase());
+  state.startvol = raw;
+  send('startvol', String(raw), 'startvol', raw, true);
+});
 
 // --- advanced tuning ---
 // Bound the same way as everything else, so they inherit the confirmation
@@ -1723,6 +1778,8 @@ function refreshCapEditor(){
   $('capBox').classList.toggle('off', ok && !Number(state.capOn));
   $('capOn').disabled = !ok;
   if (ok) $('capOn').checked = !!Number(state.capOn);
+  // The plain battery limit is ignored while the curve is on: grey it out.
+  $('ctl-vol12').classList.toggle('missing', ok && !!Number(state.capOn));
   capV.forEach((el, i) => { if (document.activeElement !== el) el.value = ok ? Number(state.capV[i]).toFixed(2) : ''; });
   capC.forEach((el, i) => { if (document.activeElement !== el) el.value = ok ? String(state.capC[i]) : ''; });
   const svg = $('capChart');
@@ -1801,10 +1858,6 @@ function refreshSocEditor(){
   $('socNow').textContent = now;
 }
 
-bindSlider('tLoudMax','tLoudMax','tLoudMax', v => (+v).toFixed(1) + ' dB');
-bindSlider('tLoudKnee','tLoudKnee','tLoudKnee', v => Math.round(+v * 100) + '%');
-bindSlider('tLimAtk','tLimAtk','tLimAtk', v => (+v).toFixed(2) + ' ms');
-bindSlider('tLimRel','tLimRel','tLimRel', ms);
 bindSlider('lEnvAtk','lEnvAtk','lEnvAtk', f2);
 bindSlider('lEnvRel','lEnvRel','lEnvRel', v => (+v).toFixed(3));
 bindSlider('lSparkle','lSparkle','lSparkle', f2);
@@ -1814,9 +1867,6 @@ bindSlider('lIdleBr','lIdleBr','lIdleBr', v => Math.round(+v * 100) + '%');
 bindSlider('lFlowBr','lFlowBr','lFlowBr', v => Math.round(+v));
 bindSlider('lFlowTrig','lFlowTrig','lFlowTrig', f2);
 bindSlider('lFlowGlint','lFlowGlint','lFlowGlint', f2);
-bindSlider('lWaveMs','lWaveMs','lWaveMs', ms);
-bindSlider('lWaveWid','lWaveWid','lWaveWid', v => Math.round(+v));
-bindSlider('lWaveMusic','lWaveMusic','lWaveMusic', v => Math.round(+v * 100) + '%');
 bindSlider('lStrHzLo','lStrHzLo','lStrHzLo', v => (+v).toFixed(1) + ' Hz');
 bindSlider('lStrHzHi','lStrHzHi','lStrHzHi', v => (+v).toFixed(1) + ' Hz');
 bindSlider('lStrTrig','lStrTrig','lStrTrig', f2);
@@ -1830,13 +1880,16 @@ bindSlider('lBassRel','lBassRel','lBassRel', f2);
 bindSlider('lBassFloor','lBassFloor','lBassFloor', v => Math.round(+v));
 bindSlider('lBassKick','lBassKick','lBassKick', v => (+v).toFixed(2));
 bindSlider('lSparkTrig','lSparkTrig','lSparkTrig', f2);
+bindSlider('lSpecSens','lSpecSens','lSpecSens', f2);
+bindSlider('lSpecTreb','lSpecTreb','lSpecTreb', f2);
+bindSlider('lSpecPeak','lSpecPeak','lSpecPeak', f2);
+bindSlider('lSpecFloor','lSpecFloor','lSpecFloor', f2);
 
 // Tuning arrives as its own message rather than in the heartbeat - sixteen
 // values that only change while someone is actively tuning don't belong in
 // a once-a-second broadcast.
 const TUNE_KEYS = ['pwAvgSec','pwV25','pwV10','pwV0','pwMute','pwUnmute','tSpecBass','tSpecMid','tSpecTreb','tSpecFloor','tSpecRel','tSpecBassHz','tPulseLo','tPulseHi',
-  'tLoudMax','tLoudKnee','tLimAtk','tLimRel',
-  'lEnvAtk','lEnvRel','lSparkle','lFade','lIdleMs','lIdleBr','lFlowBr','lFlowTrig','lFlowGlint','lWaveMs','lWaveWid','lWaveMusic','lStrHzLo','lStrHzHi','lStrTrig','lStrPulse','lStrGap','lCometMs','lCometTail','lCometBass','lBassGate','lBassRel','lBassFloor','lBassKick','lSparkTrig'];
+  'lEnvAtk','lEnvRel','lSparkle','lFade','lIdleMs','lIdleBr','lFlowBr','lFlowTrig','lFlowGlint','lStrHzLo','lStrHzHi','lStrTrig','lStrPulse','lStrGap','lCometMs','lCometTail','lCometBass','lBassGate','lBassRel','lBassFloor','lBassKick','lSparkTrig','lSpecSens','lSpecTreb','lSpecPeak','lSpecFloor'];
 function applyTuning(s){
   TUNE_KEYS.forEach(k => { if (s[k] !== undefined) syncSlider(k, s[k]); });
 }
@@ -1860,8 +1913,8 @@ const EQ_HINTS = ['Everyday sound: the tuned base curve with some extra bass.',
 // message each, requested with eqGet) and are written back as eq<profile><band>
 // (band 10 is "eq<p>10"). Range matches EQ_GAIN_MIN/MAX on the S3.
 const EQ_LABELS = ['100','140','190','260','360','560','900','1.5k','3k','8k','12.5k'];
-const EQ_MIN = -30, EQ_MAX = 40;
-// The base curve from the October 2026 pink-noise tuning (Standard, before
+const EQ_MIN = -30, EQ_MAX = 60;
+// The base curve from the October 2026 pink-noise tuning (Mild, before
 // any bass was added). The old 7 kHz shelf (-4) is split into the 8 kHz bell
 // and 12.5 kHz shelf the same way the S3 converts it.
 const EQ_BASE = [0, -10, -5, 1, 0, 0, -4, -1, 3, -2.4, -4.8];

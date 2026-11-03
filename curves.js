@@ -4,12 +4,12 @@
  const retired=['Loudness contour','Limiter'];
  sound.querySelectorAll('details').forEach(d=>{if(retired.includes(d.querySelector('summary')?.textContent))d.hidden=true;});
  // Existing bound controls stay alive for old telemetry, but leave the tuning UI.
- const protection=document.createElement('details');protection.className='group';
+ const protection=document.createElement('details');protection.className='group settings-category';
  protection.innerHTML='<summary>Output protection</summary><p class="hint">Optional compression reduces the whole sound. Peak limit remains active independently.</p>';
  const peak=$('ctl-lim');peak.querySelector('label').textContent='Peak output limit';protection.append(peak);
- const adaptive=document.createElement('details');adaptive.className='group';adaptive.dataset.board='s3';
+ const adaptive=document.createElement('details');adaptive.className='group settings-category';adaptive.dataset.board='s3';
  adaptive.innerHTML='<summary>Adaptive bass</summary><p class="hint">Your EQ sets the desired bass. This curve removes positive bass boost as the signal rises. 0% retained means no extra boost, not no bass.</p><label class="curve-mode">Editing power mode <select id="curveMode"><option value="0">Battery · 12 V</option><option value="1">Mains · 24 V</option></select></label><p class="hint" id="curveLive">Connect to read curves.</p>';
- const toolbar=sound.querySelector('.save-toolbar');toolbar.after(adaptive,protection);
+ sound.prepend(adaptive,protection);   // Tone goes above them, next line
  // The EQ is what gets used most, so it goes first, open, above everything else.
  const tone=[...sound.querySelectorAll(':scope > .group')].find(g=>g.querySelector('h2')?.textContent==='Tone');if(tone)sound.prepend(tone);
  const styles=document.createElement('style');styles.textContent=`
@@ -43,20 +43,31 @@
  for(const t of ['b','o']){
   const root=t==='b'?adaptive:protection;
   const box=document.createElement('div');box.className='curve-box';
-  box.innerHTML=`${t==='o'?'<label><input id="compressionOn" type="checkbox"> Enable output compression for this power mode</label>':''}<p class="hint">Up: ${t==='b'?'bass boost kept':'allowed output level'}. Across: signal level, 0–100 = −60 to 0 dBFS. Dashed: recent peak.</p><svg class="curve-chart" viewBox="0 0 380 275" role="img" aria-label="${t==='b'?'Bass taper':'Compression'} curve"></svg><table class="curve-table"><thead><tr><th>Point</th><th>Signal %</th><th>${t==='b'?'Retained %':'Output %'}</th></tr></thead><tbody>${Array.from({length:5},(_,i)=>`<tr><td>${i+1}</td><td><input aria-label="Point ${i+1} signal" type="number" min="0" max="100" step="1"></td><td><input aria-label="Point ${i+1} ${t==='b'?'boost retained':'output'}" type="number" min="0" max="100" step="1"></td></tr>`).join('')}</tbody></table><div class="curve-actions"><button class="pair apply">Apply curve</button><button class="reset">Reset curve draft</button></div>`;
+  box.innerHTML=`${t==='o'?'<label class="cap-toggle"><input id="compressionOn" type="checkbox"> Output compression for this power mode</label>':''}<p class="hint">Up: ${t==='b'?'bass boost kept':'allowed output level'}. Across: signal level, 0–100 = −60 to 0 dBFS. Dashed: recent peak.</p><svg class="curve-chart" viewBox="0 0 380 275" role="img" aria-label="${t==='b'?'Bass taper':'Compression'} curve"></svg><table class="curve-table"><thead><tr><th>Point</th><th>Signal %</th><th>${t==='b'?'Retained %':'Output %'}</th></tr></thead><tbody>${Array.from({length:5},(_,i)=>`<tr><td>${i+1}</td><td><input aria-label="Point ${i+1} signal" type="number" min="0" max="100" step="1"></td><td><input aria-label="Point ${i+1} ${t==='b'?'boost retained':'output'}" type="number" min="0" max="100" step="1"></td></tr>`).join('')}</tbody></table><div class="curve-actions"><button class="pair apply">Apply curve</button><button class="reset">Reset curve draft</button></div>`;
   root.append(box);
   const p=panels[t]={svg:box.querySelector('svg'),inputs:[...box.querySelectorAll('input[type=number]')],apply:box.querySelector('.apply'),reset:box.querySelector('.reset'),peak:0,peakAt:0};
   p.inputs.forEach((el,j)=>el.addEventListener('change',()=>edit(t,Math.floor(j/2),j%2,+el.value)));
-  p.apply.onclick=()=>{const a=value(t);if(valid(a,t))send(key(t),a.join(','),'curveEdit',a.join(','));};
+  p.apply.onclick=()=>{const a=value(t);if(valid(a,t))send(key(t),a.join(','),'curveEdit'+t,a.join(','));};
   p.reset.onclick=()=>{drafts[key(t)]=[...defaults[t]];dirty.add(key(t));paint(t);};
   let drag=null;
   p.svg.onpointerdown=e=>{if(!ready())return;const c=e.target.closest('[data-point]');if(!c)return;drag=+c.dataset.point;p.svg.setPointerCapture(e.pointerId);};
   p.svg.onpointermove=e=>{if(drag===null)return;const r=p.svg.getBoundingClientRect();edit(t,drag,0,((e.clientX-r.left)*380/r.width-40)/3);edit(t,drag,1,(220-(e.clientY-r.top)*275/r.height)/1.8);};
   p.svg.onpointerup=p.svg.onpointercancel=()=>{drag=null;};
  }
- const footer=document.createElement('div');footer.className='group';footer.innerHTML='<p class="hint">Apply curve edits, then use Save settings & tuning at the top to save both curves, sound settings and lighting.</p><div class="ctl" id="ctl-curveEdit"><div class="state"></div><div class="ctl-msg" id="msg-curveEdit"></div></div><div class="ctl" id="ctl-cSave"><div class="state"></div><div class="ctl-msg" id="msg-cSave"></div></div><p class="hint" id="curveSaved"></p>';protection.after(footer);
+ // Apply/save feedback sits at the bottom of each curve's own dropdown, not in
+ // a separate card between them.
+ for(const [t,root] of [['b',adaptive],['o',protection]]){
+  const f=document.createElement('div');f.className='curve-foot';
+  f.innerHTML=`<div class="ctl" id="ctl-curveEdit${t}"><div class="state"></div><div class="ctl-msg" id="msg-curveEdit${t}"></div></div><p class="hint curve-saved"></p>`;
+  root.append(f);
+ }
+ // Same structure as every other dropdown: summary, then a padded body.
+ const wrapBody=d=>{const body=document.createElement('div');body.className='category-body';body.append(...[...d.childNodes].filter(n=>n.nodeName!=='SUMMARY'));d.append(body);};
+ wrapBody(adaptive);wrapBody(protection);
+ // cSave's status lives with the other save statuses (the Save bar reports it).
+ {const cs=document.createElement('div');cs.className='ctl';cs.id='ctl-cSave';cs.hidden=true;cs.innerHTML='<div class="state"></div><div class="ctl-msg" id="msg-cSave"></div>';document.body.append(cs);}
 
- $('compressionOn').onchange=e=>send('ce'+mode,e.target.checked?1:0,'curveEdit',e.target.checked?1:0);
+ $('compressionOn').onchange=e=>send('ce'+mode,e.target.checked?1:0,'curveEdito',e.target.checked?1:0);
  $('curveMode').onchange=e=>{mode=+e.target.value;for(const t of ['b','o']){panels[t].peak=0;paint(t);}refresh();};
  const beforeTuning=applyTuning;applyTuning=function(s){beforeTuning(s);
   for(const k of ['cb0','cb1','co0','co1'])if(Array.isArray(s[k])&&valid(s[k],k[1])){confirmed[k]=[...s[k]];if(!dirty.has(k))drafts[k]=[...s[k]];}
@@ -79,11 +90,12 @@
   for(const t of ['b','o']){const p=panels[t],v=Number(t==='b'?state.cbLevel:state.coLevel)||0;if(v>=p.peak||Date.now()-p.peakAt>3000){p.peak=v;p.peakAt=Date.now();}paint(t);}
   $('compressionOn').disabled=!ready()||active('ce'+mode);$('compressionOn').checked=!!state['ce'+mode];
 
-  $('curveSaved').textContent=dirty.size?'Curve edits not applied.':state.curveSaved===false?'Applied curves have not been saved for startup.':state.curveSaved===true?'Curves saved.':'';
+  {const msg=dirty.size?'Curve edits not applied yet: press Apply.':state.curveSaved===false?'Applied. Press Save on the bar to keep them after a restart.':'';document.querySelectorAll('.curve-saved').forEach(e=>e.textContent=msg);}
  }
  const beforeRender=render;render=function(){beforeRender();refresh();};
  // Existing Arduino OTA entry points. No claim that a browser uploads a binary.
- const ota=document.createElement('details');ota.className='group';ota.innerHTML='<summary>Firmware update · OTA</summary><p class="hint">Enter Wi-Fi update mode, then upload from Arduino IDE on the configured Wi-Fi network. Update one board at a time. LED update mode disconnects this app; BT update mode stops Bluetooth music. S3 updates still use USB.</p><div class="ota-actions"><button id="otaBt">Enter BT update mode</button><button id="otaLed">Enter LED update mode</button></div><p class="hint">Arduino network ports: larbybox-bt / larbybox-led. No upload: the board returns to normal after its timeout. Save settings first.</p><div class="ctl" id="ctl-ota"><div class="state"></div><div class="ctl-msg" id="msg-ota"></div></div>';
+ const ota=document.createElement('details');ota.className='group settings-category';ota.innerHTML='<summary>Firmware update · OTA</summary><p class="hint">Enter Wi-Fi update mode, then upload from Arduino IDE on the configured Wi-Fi network. Update one board at a time. LED update mode disconnects this app; BT update mode stops Bluetooth music. S3 updates still use USB.</p><div class="ota-actions"><button id="otaBt">Enter BT update mode</button><button id="otaLed">Enter LED update mode</button></div><p class="hint">Arduino network ports: larbybox-bt / larbybox-led. No upload: the board returns to normal after its timeout. Save settings first.</p><div class="ctl" id="ctl-ota"><div class="state"></div><div class="ctl-msg" id="msg-ota"></div></div>';
+ wrapBody(ota);
  $('v-power').append(ota);
  for(const [id,cmd,name] of [['otaBt','otabt','Bluetooth'],['otaLed','otaled','LED']])$(id).onclick=()=>{if(confirm(`Restart ${name} board into OTA mode? Save your settings first. Upload firmware using Arduino IDE; this button only starts update mode.`))send(cmd,'1','ota','1');};
  const renderCurves=render;render=function(){renderCurves();$('otaBt').disabled=!goldReady('bt');$('otaLed').disabled=!device?.gatt?.connected;};

@@ -15,6 +15,8 @@ if (colorState) effects.querySelector('.group-hd').append(colorState);
 effects.append(lighting.querySelector('.card'));
 lighting.remove();
 bass.classList.add('gold-eq');bass.querySelector('h2').textContent='EQ profile';
+// Battery saver sits in the EQ profile card, under the profile selector.
+bass.append($('saverGroup'));
 home.replaceChildren(audio,effects,bass);
 const nav=document.querySelector('.island');nav.setAttribute('aria-label','Main navigation');
 nav.innerHTML=[['panel','Home','home'],['sound','Sound','sound'],['lights','Lighting','lights'],['power','Settings','settings']].map(([v,t,i])=>'<button data-v="'+v+'"><span class="nav-icon">'+icon(i)+'</span>'+t+'</button>').join('');
@@ -37,29 +39,35 @@ settingsTabs.querySelectorAll('button').forEach(b=>b.addEventListener('click',()
 $('v-power').lastElementChild.append(playback.querySelector('[data-cmd=btpair]'));
 playback.querySelectorAll('[data-cmd]').forEach(b=>{const c=b.dataset.cmd;b.innerHTML=icon(c);b.setAttribute('aria-label',c==='play'?'Play or pause':c==='prev'?'Previous track':'Next track');});
 const dialShell=document.createElement('div');dialShell.className='dial-shell';
-dialShell.innerHTML='<div class="dial" id="volumeDial" role="slider" tabindex="0" aria-label="Speaker volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 300 300"><path class="dial-track" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><path id="dialFill" class="dial-fill" pathLength="100" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><circle id="dialThumb" class="dial-thumb" r="9"/></svg><div class="dial-readout"><small>Volume</small><div class="dial-value"><b id="dialValue" style="font-weight:500">0</b><span></span></div><small id="volumeCeilingLabel">Maximum —</small></div></div>';
+dialShell.innerHTML='<div class="dial" id="volumeDial" role="slider" tabindex="0" aria-label="Speaker volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 300 300"><path class="dial-track" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><path id="dialFill" class="dial-fill" pathLength="100" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><circle id="dialThumb" class="dial-thumb" r="9"/></svg><div class="dial-readout"><small>Volume</small><div class="dial-value"><b id="dialValue" style="font-weight:500">0</b><span>%</span></div><small id="volumeCeilingLabel">—</small></div></div>';
 $('ctl-vol').prepend(dialShell);$('vol').tabIndex=-1;$('vol').setAttribute('aria-hidden','true');
 const dial=$('volumeDial');let dialDragging=false;
+// The S3's own volMax is the limit actually applied (mains or battery limit,
+// battery cap curve, unknown-sensor cap), so it decides the dial's 100%.
 function activeVolumeCeiling(){
- const mode=state.linkBt&&!!state.onPsu;
- const configured=mode?state.vol24:state.vol12;
- // S3 telemetry also includes its unknown-battery-sensor cap.
- let ceiling=Number.isFinite(state.volMax)?state.volMax:70;
- if(Number.isFinite(configured))ceiling=Math.min(ceiling,configured);
+ let ceiling=state.volMax;
+ if(!Number.isFinite(ceiling)){const psu=Number.isFinite(state.s3Psu)?!!state.s3Psu:(state.linkBt&&!!state.onPsu);ceiling=psu?state.vol24:state.vol12;}
+ if(!Number.isFinite(ceiling))ceiling=70;
  return Math.max(0,Math.min(115,ceiling));
 }
+// Which supply the S3 is using (its own view, so label and limit always
+// agree); an older S3 without s3Psu falls back to the Bluetooth board's.
+function dialSupply(){return (Number.isFinite(state.s3Psu)?!!state.s3Psu:(state.linkBt&&!!state.onPsu))?'Mains':'Battery';}
+// The dial is a percentage of the limit in force: 100% = as loud as the
+// speaker will go right now. The speaker itself still works in 0-115 steps.
+const volPct=(v,max)=>max>0?Math.round(v/max*100):0;
 function drawDial(){const max=activeVolumeCeiling();$('vol').max=max;
  $('vol').value=Math.max(0,Math.min(max,+$('vol').value));
- const v=Math.min(max,+$('vol').value),fill=v/115*100,a=(135+fill*2.7)*Math.PI/180;
- $('volumeCeilingLabel').textContent='Maximum '+max+' · '+(state.linkBt&&state.onPsu?'mains':'battery');
- dial.setAttribute('aria-valuemax',max);$('dialFill').style.strokeDasharray=fill+' 100';$('dialThumb').setAttribute('cx',150+127*Math.cos(a));$('dialThumb').setAttribute('cy',150+127*Math.sin(a));$('dialValue').textContent=v;dial.setAttribute('aria-valuenow',v);dial.setAttribute('aria-valuetext',v+' of 115; active maximum '+max);}
+ const v=Math.min(max,+$('vol').value),pct=volPct(v,max),fill=max>0?v/max*100:0,a=(135+fill*2.7)*Math.PI/180;
+ $('volumeCeilingLabel').textContent=dialSupply();
+ dial.setAttribute('aria-valuemax',100);$('dialFill').style.strokeDasharray=fill+' 100';$('dialThumb').setAttribute('cx',150+127*Math.cos(a));$('dialThumb').setAttribute('cy',150+127*Math.sin(a));$('dialValue').textContent=pct;dial.setAttribute('aria-valuenow',pct);dial.setAttribute('aria-valuetext',pct+'%, '+dialSupply().toLowerCase());}
 function setDial(v,commit){if(dial.getAttribute('aria-disabled')==='true')return;$('vol').value=Math.max(0,Math.min(activeVolumeCeiling(),Math.round(v)));$('vol').dispatchEvent(new Event('input'));drawDial();if(commit)$('vol').dispatchEvent(new Event('change'));}
-function pointerVolume(e){const r=dial.getBoundingClientRect();let deg=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI;deg=(deg-135+360)%360;if(deg>270)deg=deg>315?0:270;return deg/270*115;}
+function pointerVolume(e){const r=dial.getBoundingClientRect();let deg=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI;deg=(deg-135+360)%360;if(deg>270)deg=deg>315?0:270;return deg/270*activeVolumeCeiling();}
 dial.addEventListener('pointerdown',e=>{if(e.button!==0||dial.getAttribute('aria-disabled')==='true')return;dialDragging=true;dial.focus();dial.setPointerCapture(e.pointerId);setDial(pointerVolume(e),false);});
 dial.addEventListener('pointermove',e=>{if(dialDragging)setDial(pointerVolume(e),false);});
 dial.addEventListener('pointerup',e=>{if(!dialDragging)return;setDial(pointerVolume(e),true);dialDragging=false;dial.releasePointerCapture(e.pointerId);});
 dial.addEventListener('pointercancel',()=>{dialDragging=false;render();});
-dial.addEventListener('keydown',e=>{let v=+$('vol').value;if(['ArrowUp','ArrowRight'].includes(e.key))v++;else if(['ArrowDown','ArrowLeft'].includes(e.key))v--;else if(e.key==='Home')v=0;else if(e.key==='End')v=activeVolumeCeiling();else if(e.key==='PageUp')v+=10;else if(e.key==='PageDown')v-=10;else return;e.preventDefault();e.stopPropagation();setDial(v,true);});
+dial.addEventListener('keydown',e=>{const max=activeVolumeCeiling();let p=volPct(+$('vol').value,max);if(['ArrowUp','ArrowRight'].includes(e.key))p++;else if(['ArrowDown','ArrowLeft'].includes(e.key))p--;else if(e.key==='Home')p=0;else if(e.key==='End')p=100;else if(e.key==='PageUp')p+=10;else if(e.key==='PageDown')p-=10;else return;e.preventDefault();e.stopPropagation();setDial(Math.max(0,Math.min(100,p))/100*max,true);});
 $('vol').addEventListener('input',drawDial);$('vol').addEventListener('render',drawDial);
 
 function goldReady(board){return (!!device?.gatt?.connected)&&(board==='s3'?!!state.linkS3:board==='bt'?!!state.linkBt:true);}
@@ -75,10 +83,10 @@ render=function(){legacyRender();const conn=!!device?.gatt?.connected,ready=gold
  else if(!conn){$('vol').value=0;drawDial();}
  if(Number.isFinite(state.stbass)&&![...pending.values()].some(p=>p.key==='stbass'))document.querySelectorAll('#bassSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===state.stbass));
  $('brightVal').textContent=Math.round(+$('bright').value/255*100)+'%';
- document.querySelectorAll('input[type=range]').forEach(el=>el.style.setProperty('--fill',((+el.value-+el.min)/Math.max(1,+el.max-+el.min)*100)+'%'));
+ document.querySelectorAll('input[type=range]').forEach(el=>el.style.setProperty('--fill',((+el.value-+el.min)/((+el.max-+el.min)||1)*100)+'%'));
  const playButton=playback.querySelector('.play');playButton.innerHTML=icon(state.playing?'pause':'play');playButton.setAttribute('aria-label',state.playing?'Pause':'Play');const transportPending=[...pending.values()].some(p=>['play','next','prev'].includes(p.key));playback.querySelectorAll('[data-cmd]').forEach(b=>b.disabled=!goldReady('bt')||state.bt===false||state.avrc===false||transportPending);
 };
-document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input',()=>{el.style.setProperty('--fill',((+el.value-+el.min)/Math.max(1,+el.max-+el.min)*100)+'%');if(el.id==='bright')$('brightVal').textContent=Math.round(+el.value/255*100)+'%';}));
+document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input',()=>{el.style.setProperty('--fill',((+el.value-+el.min)/((+el.max-+el.min)||1)*100)+'%');if(el.id==='bright')$('brightVal').textContent=Math.round(+el.value/255*100)+'%';}));
 goldNavigate('panel');render();
 // Confirmed command values should be shown immediately, before the next heartbeat.
 const legacyResolveAck=resolveAck;
