@@ -37,10 +37,10 @@ function goldNavigate(page){
 nav.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>goldNavigate(b.dataset.v)));
 // Pairing stays available in settings, leaving the main transport uncluttered.
 // The speaker's Bluetooth button: drop the current phone and pair a new one.
-const pairBtn=playback.querySelector('[data-cmd=btpair]');pairBtn.textContent='Pair a new device';pairBtn.classList.add('pair-new');
+const pairBtn=playback.querySelector('[data-cmd=btpair]');pairBtn.textContent='Pair another phone';pairBtn.classList.add('pair-new');
 playback.querySelectorAll('.transport [data-cmd]').forEach(b=>{const c=b.dataset.cmd;b.innerHTML=icon(c);b.setAttribute('aria-label',c==='play'?'Play or pause':c==='prev'?'Previous track':'Next track');});
 const dialShell=document.createElement('div');dialShell.className='dial-shell';
-dialShell.innerHTML='<div class="dial" id="volumeDial" role="slider" tabindex="0" aria-label="Speaker volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 300 300"><path class="dial-track" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><path id="dialFill" class="dial-fill" pathLength="100" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><circle id="dialThumb" class="dial-thumb" r="9"/></svg><div class="dial-readout"><small>Volume</small><div class="dial-value"><b id="dialValue" style="font-weight:500">0</b><span>%</span></div><small id="volumeCeilingLabel">—</small></div></div>';
+dialShell.innerHTML='<div class="dial" id="volumeDial" role="slider" tabindex="0" aria-label="Speaker volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 300 300"><defs><linearGradient id="alu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".35" stop-color="#aeb4bd"/><stop offset=".55" stop-color="#e4e7eb"/><stop offset="1" stop-color="#8b929c"/></linearGradient></defs><path class="dial-track" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><path id="dialFill" class="dial-fill" pathLength="100" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><circle id="dialThumb" class="dial-thumb" r="9"/></svg><div class="dial-readout"><small>Volume</small><div class="dial-value"><b id="dialValue" style="font-weight:500">0</b><span>%</span></div><small id="volumeCeilingLabel">—</small></div></div>';
 $('ctl-vol').prepend(dialShell);$('vol').tabIndex=-1;$('vol').setAttribute('aria-hidden','true');
 const dial=$('volumeDial');let dialDragging=false;
 // The S3's own volMax is the limit actually applied (mains or battery limit,

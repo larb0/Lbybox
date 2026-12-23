@@ -10,9 +10,9 @@
 // old one by itself.
 (()=>{
  const WINDOW = 8192, CHUNK = 480;
- const BOARD = {led:{name:'LED board',chip:0,ver:()=>vOf(state.fw),secs:n=>n/22000+15},
-                s3:{name:'S3 (sound)',chip:9,ver:()=>state.fvs3,secs:n=>n/8000+20},
-                bt:{name:'BT board',chip:0,ver:()=>state.fvbt,secs:n=>n/8000+20}};
+ const BOARD = {led:{name:'LED board',chip:0,ver:()=>vOf(state.fw),secs:n=>n/5000+15},
+                s3:{name:'S3 (sound)',chip:9,ver:()=>state.fvs3,secs:n=>n/6000+20},
+                bt:{name:'BT board',chip:0,ver:()=>state.fvbt,secs:n=>n/6000+20}};
  const vOf = s => (String(s||'').match(/(\d+\.\d+\.\d+)/)||[])[1];
 
  // ---- CRC32, the same as the boards (fwupdate.h) ----
@@ -61,10 +61,16 @@
   const now=BOARD[r.board].ver();
   info.innerHTML='<b>'+BOARD[r.board].name+'</b> firmware <b>'+r.ver+'</b>'+(now?' · running '+now:'')+
    ' · '+(r.size/1048576).toFixed(2)+' MB · about '+Math.ceil(BOARD[r.board].secs(r.size)/60)+' min'+
-   (r.board==='bt'?'<br><small>Music stops while the BT board updates.</small>':r.board==='s3'?'<br><small>The speaker goes quiet while the S3 updates.</small>':'<br><small>The app disconnects when the LED board restarts; connect again after.</small>');
+   (r.board==='bt'?'<br><small>Your phone is disconnected while the BT board updates. Leave it disconnected until it’s done.</small>':r.board==='s3'?'<br><small>The speaker goes quiet while the S3 updates.</small>':'<br><small>The app drops out for a few seconds while the LED board restarts, then reconnects.</small>');
   go.hidden=false;render();
  }
  window.larbyFwLoad=load;   // for the tests
+
+ // Confirmation that stays until you dismiss it, on whatever page you're on.
+ const done=document.createElement('div');done.className='fw-done';done.hidden=true;done.setAttribute('role','status');
+ done.innerHTML='<span></span><button type="button">OK</button>';document.body.append(done);
+ done.querySelector('button').addEventListener('click',()=>{done.hidden=true;});
+ function fwDone(t){done.querySelector('span').textContent=t;done.hidden=false;}
 
  // ---- talking to the speaker ----
  const waiters=new Map();
@@ -75,11 +81,12 @@
  const beforeState=handleState;
  handleState=function(s){beforeState(s);if(!job)return;
   if(s.fwok!==undefined)job.acked=Number(s.fwok);
+  if(s.fwnote)console.log('[fw]',s.fwnote);
   if(s.fwerr)job.err=String(s.fwerr);};
 
  const REASON={wrong_board:'that file is for a different board',wrong_chip:'that file is for a different chip',crc_mismatch:'the data got damaged on the way (try again)',
   out_of_order:'a piece went missing (try again)',overrun:'it arrived too fast (try again)',timeout:'it stopped arriving',not_firmware:'that isn’t firmware',
-  no_space:'it doesn’t fit (wrong partition scheme?)',image_check:'the board rejected the image',incomplete:'not all of it arrived',gone:'that board isn’t answering',restarted:'a new update started'};
+  no_space:'it doesn’t fit (wrong partition scheme?)',image_check:'the board rejected the image',incomplete:'not all of it arrived',gone:'that board isn’t answering',restarted:'a new update started',not_started:'the board restarted partway (try again)'};
  const why=r=>REASON[r]||r||'no reply';
 
  go.addEventListener('click',async()=>{
@@ -87,7 +94,15 @@
   if(!fwChar){msg.textContent='The LED board needs 4.3 or later (by USB once) before it can take updates from the app.';return;}
   if(file.board!=='led'&&!goldReady(file.board)){msg.textContent='The '+BOARD[file.board].name+' isn’t connected.';return;}
   if(!confirm('Update the '+BOARD[file.board].name+' to '+file.ver+'? Keep this page open until it finishes.'))return;
-  const f=file,crc=crc32(f.bytes),t0=performance.now();
+  const f=file,crc=crc32(f.bytes);
+  // The BT board restarts if it writes a big piece of flash while music is
+  // streaming, so the phone goes first. It can come back once this is done.
+  if(f.board==='bt'&&state.bt){
+   job={acked:0,err:null,stop:false};go.disabled=true;msg.textContent='Disconnecting the phone…';send('btkick','1','btdev','kick');
+   for(let i=0;i<30&&state.bt!==false;i++)await new Promise(r=>setTimeout(r,300));
+   if(state.bt!==false){job=null;msg.textContent='Couldn’t disconnect the phone. Turn its Bluetooth off, then try again.';render();return;}
+  }
+  const t0=performance.now();
   job={acked:0,err:null,stop:false};go.hidden=true;stop.hidden=false;bar.hidden=false;fill.style.width='0%';
   let lock=null;try{lock=await navigator.wakeLock?.request('screen');}catch(e){}
   const end=(text)=>{msg.textContent=text;stop.hidden=true;go.hidden=!file;job=null;lock?.release?.().catch(()=>{});render();};
@@ -116,11 +131,11 @@
   const done=await ask('fwend','1');
   if(done.r!=='ok'){end('Not installed: '+why(done.v||done.r)+'. The speaker carries on with its old firmware.');return;}
   fill.style.width='100%';
-  if(f.board==='led'){end('Installed. The LED board is restarting: connect again in about 10 seconds. If it comes back on the old version, the new one didn’t start properly and it went back by itself.');return;}
-  msg.textContent='Installed. The '+BOARD[f.board].name+' is restarting…';
+  msg.textContent='Installed. The '+BOARD[f.board].name+' is restarting…'+(f.board==='led'?' The app reconnects by itself.':'');
   const want=f.ver,started=Date.now();
   const check=()=>{const v=BOARD[f.board].ver();
-   if(v===want){end('Done: the '+BOARD[f.board].name+' is running '+want+'.');return;}
+   if(v===want){end('');fwDone('✓ '+BOARD[f.board].name+' updated to '+want);return;}
+   if(!lastDevice){end('Installed. Connect again to check the version.');return;}
    if(Date.now()-started>150000){end('The '+BOARD[f.board].name+' is running '+(v||'?')+', not '+want+'. If the new firmware doesn’t start properly the board goes back to its old one by itself.');return;}
    setTimeout(check,1000);};
   setTimeout(check,4000);

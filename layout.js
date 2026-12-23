@@ -25,7 +25,7 @@
  const saving=$('savedPill').closest('.group');
  // Reset actions are deliberately separate from everyday save controls.
  const reset=$('ctl-reset');
- $('v-power').append(category('Reload & restore defaults',[reset], 's3'));
+ $('v-power').append(category('Restart & restore',[$('ctl-restart'),reset]));
  const oldSave=$('ctl-save');oldSave.querySelector('button').remove();
  const tuneStatus=$('ctl-tSave');
  const ledStatus=document.createElement('div');ledStatus.className='ctl';ledStatus.id='ctl-ltSave';
@@ -72,6 +72,7 @@
  // on the speaker); this page is the tuning behind them.
  const lightsHint=Object.assign(document.createElement('p'),{className:'hint lights-hint',textContent:'Pick the effect and switch the lights on or off on Control. Brightness is automatic: 50% on battery, 100% on mains.'});
  lights.append(lightsHint,globalLights,...lightCategories);
+ {const st=fold($('statusCard'));st.open=true;st.classList.add('power-wide');}
  // Preserve any future, unclassified advanced groups under Settings.
  for(const group of [...advanced.querySelectorAll(':scope > .group')]){
   if([tuning,response,behaviour].includes(group))continue;
@@ -126,7 +127,6 @@
   return new Promise(res=>{const poll=()=>{if(!saveResults||saveResults[k]!=='pending')return res();setTimeout(poll,40);};poll();});
  }
  async function saveAll(){
-  if(window.larbyCurveUnapplied?.()){alert('Apply your curve edits before saving.');return;}
   if(!goldReady('s3')||saveResults&&Object.values(saveResults).includes('pending'))return;
   const cmds=[...saveCommands];if(needsPw()&&goldReady('bt'))cmds.push('pwSave');
   const savedKeys=[...unsaved];
@@ -160,20 +160,20 @@
  };
  // Disconnect here refers to the app's BLE control connection, not audio pairing.
  const connection=document.createElement('div');connection.className='group home-connection';
- connection.innerHTML='<div class="group-hd"><h2>Connection</h2></div><button class="pair" id="disconnectControl">Disconnect Bluetooth control</button><p class="hint">Disconnect this app from LarbyBox. Music playback stays connected.</p>';
- $('v-power').append(connection);
- $('disconnectControl').addEventListener('click',()=>{if(device?.gatt?.connected)device.gatt.disconnect();});
+ connection.innerHTML='<div class="group-hd"><h2>This app</h2></div><div class="app-link"><span>Connected to the speaker<small>Only one phone or computer can use the app at a time. Music isn\u2019t affected.</small></span><button type="button" id="disconnectControl">Disconnect app</button></div>';
+ home.append(connection);
+ $('disconnectControl').addEventListener('click',()=>{if(device?.gatt?.connected){wantDrop=true;device.gatt.disconnect();}});
  // ---- Control page = the speaker's panel as a remote (4.2) ----
  // Volume knob + media + Bluetooth (one card), bass button,
  // lights knob (effect previews + on/off).
  effects.querySelector('h2').textContent='Lights';
- home.append(effects);
+ home.append(effects,connection);
  // ---- Activity moves into Power, folded ----
- $('v-power').append(category('Activity',[$('logList')]));$('v-log').remove();
+ const act=category('Activity',[$('logList')]);act.dataset.folded='';act.classList.add('power-wide');$('v-power').append(act);$('v-log').remove();
  // ---- Power page order ----
  // Battery first, then what you'd look for next. Called again once panel.js
  // has added the panel lock and music devices.
- const POWER_ORDER=['Battery & power','Battery warnings','Battery percentage','Panel lock','Music devices','System','Diagnostics','Firmware update','Reload & restore defaults','Activity','Connection'];
+ const POWER_ORDER=['Speaker status','Activity','Battery warnings','Battery percentage','Firmware update','Restart & restore'];
  window.larbyOrderPower=function(){const v=$('v-power');
   const title=el=>(el.querySelector(':scope > .group-hd h2, :scope > summary')?.textContent||'').trim();
   const rank=el=>{const t=title(el);const i=POWER_ORDER.findIndex(k=>t.startsWith(k));return i<0?POWER_ORDER.length:i;};
@@ -183,10 +183,10 @@
  // On a wide screen there's room for it all, so the folded groups open (the
  // phone keeps them folded). A group you close stays closed until reload.
  const desktop=matchMedia('(min-width: 1000px)');
- function openForDesktop(){if(desktop.matches)document.querySelectorAll('details.settings-category').forEach(d=>d.open=true);}
+ function openForDesktop(){if(desktop.matches)document.querySelectorAll('details.settings-category:not([data-folded])').forEach(d=>d.open=true);}
  desktop.addEventListener('change',openForDesktop);openForDesktop();
  // panel.js and curves.js add cards after this runs; they call this.
- window.larbyLayoutRefresh=()=>{larbyOrderPower();openForDesktop();};
+ window.larbyLayoutRefresh=()=>{larbyOrderPower();if(connection.parentElement)home.append(connection);openForDesktop();};
  const beforeLightsRender=render;
  render=function(){beforeLightsRender();document.body.classList.toggle('lights-off',state.lights===false);};
  render();

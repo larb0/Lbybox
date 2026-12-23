@@ -1,5 +1,5 @@
-/* Gold / Dark — responsive companion interface */
-:root{--bg:#111214;--card:#191a1c;--card2:#242528;--hair:#333437;--ink:#f5f3ef;--dim:#bab9b5;--faint:#aaa8a2;--accent:#dfba59;--onaccent:#19150b;--live:#dfba59;color-scheme:dark}
+/* Black and brushed aluminium; gold only marks what is live or selected in the lights */
+:root{--bg:#0f1012;--card:#18191c;--card2:#232528;--hair:#34373c;--ink:#f3f4f6;--dim:#b9bdc4;--faint:#9ba0a8;--accent:#ccd1d8;--onaccent:#14161a;--gold:#dfba59;--live:#dfba59;--led:#dfba59;--metal:linear-gradient(165deg,#f4f6f8 0%,#b4bac3 38%,#e2e5e9 58%,#969da7 100%);color-scheme:dark}
 body{padding:0 24px 32px;font-weight:500}
 button,input,select{font:inherit}button:disabled,input:disabled,select:disabled{cursor:not-allowed;opacity:.4}
 .gold-header{max-width:1240px;margin:auto;min-height:106px;display:flex;align-items:center;gap:30px;border-bottom:1px solid var(--hair)}
@@ -169,9 +169,6 @@ input.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
  
  /* Control: volume on the left, EQ profile and lights on the right */
  #v-panel.on{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
- #v-panel>.gold-audio{grid-column:1;grid-row:1 / span 3;margin:0}
- #v-panel>.gold-eq{grid-column:2;grid-row:1;margin:0}
- #v-panel>.gold-effects{grid-column:2;grid-row:2;margin:0}
  /* Sound, Lights, Power: two balanced columns of cards */
  #v-sound.on,#v-lights.on,#v-power.on{display:block!important;column-count:2;column-gap:20px}
  #v-sound.on>*,#v-lights.on>*,#v-power.on>*{break-inside:avoid;-webkit-column-break-inside:avoid;display:block;width:100%;margin:0 0 20px;box-sizing:border-box}
@@ -252,3 +249,53 @@ body.lights-off .shelf .art.fxp{opacity:.35}
  .gold-effects .shelf .art{width:100%;height:62px}
  .gold-effects .shelf span{font-size:10.5px;letter-spacing:-.2px;text-align:center}
 }
+
+/* ===== 4.6: brushed aluminium ===== */
+.gold-brand{background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+.group,.gold-card{background:linear-gradient(180deg,#1d1f22,var(--card) 90px);border-color:#2d3035;box-shadow:inset 0 1px 0 #ffffff0d}
+.seg button.on,.transport .play,.save-bar-btn,#connectBtn,.connect-card #connectBtn,.connect-mark,.lock-row input:checked,input.switch:checked{background:var(--metal);color:var(--onaccent);border-color:#8d949e}
+.dial-fill{stroke:url(#alu)}
+.dial-thumb{fill:var(--gold)}
+input[type=range]::-webkit-slider-thumb{background:var(--metal);border:1px solid #6d747e}
+input[type=range]::-moz-range-thumb{background:var(--metal);border:1px solid #6d747e}
+.eqv input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,transparent calc(33.33% + 2.5px),var(--gold) calc(33.33% + 2.5px) calc(33.33% + 5.5px),transparent calc(33.33% + 5.5px)) #38393b}
+.settings-category>summary::marker{color:var(--faint)}
+/* Speaker status: three columns of read-outs in one card */
+.status-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 34px}
+.status-col h3{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 4px}
+.status-col.offline{opacity:.35}
+/* Control: Bluetooth, panel lock, this app */
+.pair-slot{margin-top:14px}.pair-slot .pair-new{margin-top:0!important}
+.pair-new.on{background:var(--gold);color:#19150b;animation:blink 1.2s ease-in-out infinite}
+.app-link{display:flex;align-items:center;justify-content:space-between;gap:18px;font-size:14px}
+.app-link small{display:block;color:var(--faint);font-size:12px;margin-top:3px;line-height:1.45}
+.app-link button{flex:none;border:1px solid #8d949e;border-radius:22px;padding:11px 18px;font-size:13px;font-weight:600;min-height:44px;color:var(--ink)}
+#v-panel .settings-category{padding:0}
+.gold-audio>.group{background:none!important;box-shadow:none}
+@media(max-width:999px){
+ #v-panel.on{display:flex!important;flex-direction:column}
+ .panel-col{display:contents}
+ .gold-audio{order:1}.gold-eq{order:2}.gold-effects{order:3}.devices-card{order:4}.lock-card{order:5}.home-connection{order:6}
+ #v-panel>*,.panel-col>*{width:100%;box-sizing:border-box}
+}
+/* EQ: buttons under the sliders while a number is being typed */
+.eq-pad{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
+.eq-pad b{font-size:13px;font-weight:600;min-width:62px}
+.eq-pad button{flex:1;max-width:110px;min-height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--hair);font-size:15px;font-weight:600}
+.eq-actions{flex-wrap:wrap}
+/* Update finished */
+.fw-done{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translateX(-50%);z-index:210;display:flex;align-items:center;gap:16px;padding:12px 12px 12px 20px;border-radius:999px;background:#16301f;border:1px solid #2f6b45;color:#c9f3d8;font-size:14px;font-weight:600;box-shadow:0 10px 30px #0008;white-space:nowrap}
+.fw-done button{border-radius:999px;background:#c9f3d8;color:#10241a;font-weight:700;padding:9px 16px;min-height:38px}
+@media(max-width:760px){#v-panel .devices-card,#v-panel .lock-card{width:100%;background:none;border:0;border-top:1px solid var(--hair);border-radius:0;box-shadow:none;margin:0}#v-panel .devices-card{padding:20px 0}#v-panel .lock-card>summary{padding:20px 0}#v-panel .lock-card>.category-body{padding:12px 0 18px}#v-panel .group,#v-panel .gold-card{background:none;box-shadow:none}}
+@media(min-width:1000px){
+ .panel-col{display:flex;flex-direction:column;gap:20px;min-width:0}
+ .panel-col>*{margin:0!important;width:100%;box-sizing:border-box;align-self:stretch}
+ #v-panel>.home-connection{grid-column:1 / -1;margin:0;border-color:#6d747e}
+ /* Power is rows, not newspaper columns: status, activity, then pairs */
+ #v-power.on{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;column-count:auto}
+ #v-power.on>*{margin:0}
+ #v-power.on>.power-wide{grid-column:1 / -1}
+}
+
+/* 13 EQ bands on a phone */
+@media(max-width:760px){.eqx{gap:0}.eqb .eqnum,.eqb label{font-size:9.5px;letter-spacing:-.3px}}

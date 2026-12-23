@@ -1,4 +1,4 @@
-// Panel lock + music-device blocking, on the Power page.
+// Bluetooth (current phone, pairing, blocking) and panel lock, on Control.
 //   Panel lock is owned by the LED board (plock bitmask, saved there).
 //   Kick / block / unblock go through the LED board to the BT board.
 (()=>{
@@ -9,8 +9,7 @@
   {bit:0x08,name:'Bluetooth button'},
   {bit:0x10,name:'Lights knob'}];
  const ALL=0x1F;
- // Lives on the Power page (4.2); it used to have its own tab.
- const view=$('v-power');
+ const view=$('v-panel');
  const css=document.createElement('style');
  css.textContent=`
  .lock-list{display:flex;flex-direction:column;gap:2px}
@@ -36,26 +35,32 @@
  document.head.append(css);
 
  // --- panel lock group (LED board) ---
- const lock=document.createElement('div');
- lock.className='group';
- lock.innerHTML=`<div class="group-hd"><h2>Panel lock</h2></div>
+ // Folded on a phone (set once, then forgotten), open on a desktop.
+ const lock=document.createElement('details');
+ lock.className='group settings-category lock-card';
+ lock.innerHTML=`<summary>Panel lock</summary><div class="category-body">
   <div class="lock-list">${LOCKS.map(l=>`<label class="lock-row"><span>${l.name}</span><input type="checkbox" id="lock${l.bit}" data-bit="${l.bit}" aria-label="Lock ${l.name}"></label>`).join('')}</div>
   <div class="lock-btns"><button class="pair" id="lockAll">Lock all</button><button class="pair" id="unlockAll">Unlock all</button></div>
   <div class="ctl" id="ctl-plock"><div class="state"></div><div class="ctl-msg" id="msg-plock"></div></div>
-  <p class="hint" style="margin:12px 0 0">A locked control does nothing, and the button lights blink red when someone tries it. Locks stay on after a restart. To unlock everything without the app, hold Play and Bluetooth together for 5 seconds.</p>`;
+  <p class="hint" style="margin:12px 0 0">A locked control does nothing, and the button lights blink red when someone tries it. Locks stay on after a restart. To unlock everything without the app, hold Play and Bluetooth together for 5 seconds.</p></div>`;
 
  // --- music devices group (BT board) ---
  const devs=document.createElement('div');
- devs.className='group';devs.dataset.board='bt';
- devs.innerHTML=`<div class="group-hd"><h2>Music devices</h2><span class="offline-note">Bluetooth offline</span></div>
+ devs.className='group devices-card';devs.dataset.board='bt';
+ devs.innerHTML=`<div class="group-hd"><h2>Bluetooth</h2><span class="offline-note">Bluetooth offline</span></div>
   <div class="dev-now" id="devNow">&mdash;</div>
+  <div class="pair-slot"></div>
   <div class="dev-btns"><button class="pair" id="devKick">Kick off</button><button class="pair" id="devBlock">Kick and block</button></div>
   <div class="ctl" id="ctl-btdev"><div class="state"></div><div class="ctl-msg" id="msg-btdev"></div></div>
   <div class="sub-hd">Blocked</div>
   <div class="blk-list" id="blkList"></div>
-  <p class="hint" style="margin:12px 0 0">Kick off disconnects the phone; it can connect again. Kick and block also stops it reconnecting until you unblock it here.</p>`;
+  <p class="hint" style="margin:12px 0 0">Pairing keeps the current phone playing until the new one has paired. On the speaker: tap the Bluetooth button to pair, hold it for 2 seconds to kick off.</p>`;
 
- view.append(lock,devs);
+ // Two columns on a desktop; on a phone the wrappers dissolve and CSS puts the
+ // cards in order (volume, EQ, lights, Bluetooth, lock, app).
+ const col=(...cards)=>{const d=document.createElement('div');d.className='panel-col';d.append(...cards);return d;};
+ view.prepend(col(view.querySelector('.gold-audio'),devs),col(view.querySelector('.gold-eq'),view.querySelector('.gold-effects'),lock));
+ const pairButton=document.querySelector('[data-cmd=btpair]');devs.querySelector('.pair-slot').append(pairButton);
  window.larbyLayoutRefresh?.();
 
  const pendingKey=k=>[...pending.values()].some(p=>p.key===k);
@@ -112,6 +117,10 @@
   $('devNow').innerHTML=!btUp?'&mdash;':has
    ?`${esc(state.dev||'Unnamed phone')}<small>${esc(state.devAddr)}</small>`
    :'Nothing connected';
+  // 4.6 firmware reports pairing mode; before that the button just drops the phone.
+  const canPair=state.pairing!==undefined;
+  pairButton.textContent=!canPair?'Kick off and pair a new phone':state.pairing?'Visible to phones\u2026 tap to stop':'Pair another phone';
+  pairButton.classList.toggle('on',!!state.pairing);
   $('devKick').disabled=!has; $('devBlock').disabled=!has;
 
   // Block list.
@@ -135,6 +144,7 @@
   if(p&&['btkick','btblock'].includes(p.key)&&a.v==='none')setCtl('btdev','bad','No phone is connected.');
   else if(p&&p.key==='btblock'&&a.r==='ok')setCtl('btdev','ok','Blocked.');
   else if(p&&p.key==='btunblock'&&a.r==='ok')setCtl('btdev','ok','Unblocked.');
+  else if(p&&p.key==='btpair'&&a.r==='ok'&&(a.v==='0'||a.v==='1')){state.pairing=Number(a.v);setCtl('btdev','ok',a.v==='1'?'Pick LarbyBox in the other phone\u2019s Bluetooth settings. 2 minutes.':'Pairing stopped.');render();}
  };
 
  render();

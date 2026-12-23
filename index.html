@@ -307,19 +307,19 @@ body.has-savebar main{padding-bottom:84px}
     </div>
     <div class="ctl" id="ctl-transport"><div class="state"></div>
       <div class="ctl-msg" id="msg-transport"></div></div>
-    <button class="pair" data-cmd="btpair" style="margin-top:10px">Disconnect for new pairing</button>
+    <button class="pair" data-cmd="btpair" style="margin-top:10px">Pair another phone</button>
   </div>
 
   <div class="group" data-board="s3">
     <div class="group-hd"><h2>Bass</h2><span class="offline-note">DSP offline</span></div>
     <div class="ctl" id="ctl-stbass">
       <div class="seg" id="bassSeg">
-        <button data-v="0" class="on">Mild</button>
-        <button data-v="1">Medium</button>
-        <button data-v="2">Strong</button>
+        <button data-v="0" class="on">Standard</button>
+        <button data-v="1">Bass boost 1</button>
+        <button data-v="2">Bass boost 2</button>
       </div>
       <div class="state"></div>
-      <div class="ctl-msg" id="msg-stbass">Mild is the everyday sound. Medium and Strong add more bass on the same base curve. The bass button on the speaker steps through them; its light goes pale yellow, orange, deep orange. The speaker always starts on Mild.</div>
+      <div class="ctl-msg" id="msg-stbass"></div>
     </div>
   </div>
 
@@ -332,16 +332,16 @@ body.has-savebar main{padding-bottom:84px}
     <div class="group-hd"><h2>Tone</h2><em>one profile at a time</em>
       <span class="offline-note">DSP offline</span></div>
     <div class="seg" id="eqTabs" style="margin-bottom:8px">
-      <button data-v="0" class="on">Mild</button>
-      <button data-v="1">Medium</button>
-      <button data-v="2">Strong</button>
+      <button data-v="0" class="on">Standard</button>
+      <button data-v="1">Bass boost 1</button>
+      <button data-v="2">Bass boost 2</button>
     </div>
-    <p class="hint" id="eqHint">Everyday sound: the tuned base curve with some extra bass.</p>
     <div class="card">
       <div class="ctl" id="ctl-eq">
-        <div class="eqx" id="eqx" role="group" aria-label="11-band equaliser, gain per band in dB"></div>
-        <div class="eq-actions"><button type="button" class="eq-base" id="eqBase">Base</button><span id="eqBaseNote">Sets all 11 bands of this profile to the tuned base curve</span></div>
-        <p class="setting-help">Drag a slider, or tap the number above it and type a value. First band is a low shelf, last a high shelf, the rest are bells. &minus;30 to +60 dB each; neighbouring bass boosts stack. High-pass and limiter still apply.</p>
+        <div class="eqx" id="eqx" role="group" aria-label="Equaliser, gain per band in dB"></div>
+        <div class="eq-actions"><button type="button" class="eq-base" id="eqBase">Use base</button><button type="button" class="eq-base" id="eqBaseSave" hidden>Save as base</button><span id="eqBaseNote">Base is your tuned starting curve</span></div>
+        <div class="eq-pad" id="eqPad" hidden><b id="eqPadHz"></b><button type="button" data-pad="-1">&minus;1</button><button type="button" data-pad="sign">+/&minus;</button><button type="button" data-pad="1">+1</button></div>
+        <p class="setting-help">Drag a slider, or tap the number above it to type. 70 also moves everything below it, and 12.5k everything above. &minus;30 to +60 dB each; neighbouring bass boosts stack. High-pass and limiter still apply.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-eq"></div>
       </div>
     </div>
@@ -423,6 +423,8 @@ body.has-savebar main{padding-bottom:84px}
       <div class="state"></div>
       <div class="ctl-msg" id="msg-save">Saves sound <em>and</em> lighting. Changes apply live; this makes them survive a reboot.</div>
     </div>
+    <div class="ctl" id="ctl-restart"><button class="pair" data-cmd="restart">Restart speaker</button>
+      <div class="state"></div><div class="ctl-msg" id="msg-restart"></div></div>
     <div class="ctl" id="ctl-reset" style="margin-top:12px">
       <button class="pair" data-cmd="reset">Reset to factory defaults</button>
       <div class="state"></div><div class="ctl-msg" id="msg-reset"></div>
@@ -431,8 +433,11 @@ body.has-savebar main{padding-bottom:84px}
 </section>
 
 <section class="view" id="v-power" data-title="Power & System">
-  <div class="group" data-board="bt">
-    <div class="group-hd"><h2>Battery &amp; power</h2><span class="offline-note">Bluetooth offline</span></div>
+  <!-- One card for everything that only reports (4.6): battery, system, faults. -->
+  <div class="group" id="statusCard">
+    <div class="group-hd"><h2>Speaker status</h2></div>
+    <div class="status-cols">
+    <div class="status-col" data-board="bt"><h3>Battery &amp; power</h3>
     <div class="card readout">
       <div class="r"><span>Battery live</span><span id="pBatt">&mdash;</span></div>
       <div class="r"><span>Battery average</span><span id="pBattAvg">&mdash;</span></div>
@@ -444,22 +449,11 @@ body.has-savebar main{padding-bottom:84px}
     </div>
     <p class="hint" id="battHint" style="margin:10px 0 0;color:var(--bad)"></p>
     <p class="hint" id="psuHint" style="margin:10px 0 0;color:var(--live)"></p>
-  </div>
-  <div class="group">
-    <div class="group-hd"><h2>System</h2></div>
+    </div>
+    <div class="status-col"><h3>System</h3>
     <div class="card readout">
       <div class="r"><span>Firmware</span><span id="pFw">&mdash;</span></div>
-      <div class="r"><span>Protocol</span><span id="pPv">&mdash;</span></div>
       <div class="r"><span>Uptime</span><span id="pUp">&mdash;</span></div>
-    </div>
-  </div>
-
-  <!-- Everything here was previously visible only on a serial cable. A box
-       that lives in a cupboard and gets carried to parties is exactly the
-       thing you can't plug a laptop into when it misbehaves. -->
-  <div class="group">
-    <div class="group-hd"><h2>Diagnostics</h2></div>
-    <div class="card readout">
       <div class="r"><span>DSP load</span><span id="pCpu">&mdash;</span></div>
       <div class="r"><span>Sound board dropouts</span><span id="pUnder">&mdash;</span></div>
       <div class="r"><span>Bluetooth gaps</span><span id="pGaps">&mdash;</span></div>
@@ -469,6 +463,8 @@ body.has-savebar main{padding-bottom:84px}
       <div class="r"><span>App messages dropped</span><span id="pBleDrop">&mdash;</span></div>
     </div>
     <p class="hint" id="cpuHint" style="margin:12px 0 0"></p>
+    </div>
+    </div>
   </div>
 </section>
 
@@ -755,8 +751,8 @@ body.has-savebar main{padding-bottom:84px}
 <div class="connect-overlay" id="connectOverlay">
   <div class="connect-card">
     <div class="connect-mark">LB</div>
-    <h2>Connect to LarbyBox</h2>
-    <p>Connect over Bluetooth to control sound, lighting and settings.</p>
+    <h2 id="connectTitle">Connect to LarbyBox</h2>
+    <p id="connectText">Connect over Bluetooth to control sound, lighting and settings.</p>
     <button id="connectBtn">Connect</button>
   </div>
 </div>
@@ -1000,7 +996,7 @@ function resolveAck(a){
     const word = {ok:'saved', fail:'failed', noreply:'didn\u2019t answer', offline:'is offline'};
     const parts = /^led:(\w+),dsp:(\w+)$/.exec(a.v || '');
     const detail = parts ? 'Lights ' + (word[parts[1]] || parts[1]) + ', sound board ' + (word[parts[2]] || parts[2]) + '.'
-      : a.v === 'busy' ? 'Still finishing the last save. Try again in a moment.' : 'Rejected.';
+      : a.v === 'updating' ? 'That board is being updated. Try again when it\u2019s done.' : a.v === 'busy' ? 'Still finishing the last save. Try again in a moment.' : 'Rejected.';
     const batteryDetail = sagPoint ? 'Rejected: enter a voltage between 0 and 3 V.'
       : socPoint ? 'Rejected: enter a voltage between 10 and 14.6 V.'
       : batterySetting ? 'Rejected: keep first > second > final, cutoff at or below final, and resume at least 0.15 V above cutoff.'
@@ -1114,7 +1110,6 @@ function render(){
   $('pBleDrop').textContent = state.bleDrops === undefined ? '\u2014' : state.bleDrops;
   $('pBleDrop').style.color = state.bleDrops ? 'var(--live)' : '';
   $('pFw').textContent   = state.fw || '\u2014';
-  $('pPv').textContent   = state.pv !== undefined ? 'v'+state.pv : '\u2014';
   $('pUp').textContent   = state.uptime !== undefined ? fmtUp(state.uptime) : '\u2014';
 
   // Saved state, combined across boards. The LED board and the S3 each track
@@ -1321,6 +1316,28 @@ function checkThresholdOrder(){
            el.addEventListener('render', checkThresholdOrder); }
 });
 
+// ---- drag a chart point with a finger or the mouse ------------------------
+// The charts are redrawn as text on every update, so the SVG itself does the
+// listening. draw() leaves its scale in svg._inv (pixels -> values); while a
+// finger is down the scale is held still, or the point would run away from it.
+// Each point has an invisible handle (data-h) big enough for a finger.
+const handle = (x, y, i) => '<circle data-h="'+i+'" cx="'+x+'" cy="'+y+'" r="13" fill="transparent" style="touch-action:none;cursor:grab"/>';
+function dragPoints(svg, {ready, start, move, done}){
+  let i = -1, id = null;
+  svg.addEventListener('pointerdown', e => {
+    const h = e.target.closest?.('[data-h]'); if (!h || !ready()) return;
+    e.preventDefault(); i = +h.dataset.h; id = e.pointerId; svg._hold = true; start(i);
+    svg.setPointerCapture?.(id);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (i < 0 || e.pointerId !== id) return;
+    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    move(i, svg._inv.x((e.clientX - r.left) * vb.width / r.width), svg._inv.y((e.clientY - r.top) * vb.height / r.height));
+  });
+  const end = () => { if (i < 0) return; const k = i; i = -1; svg._hold = false; done(k); };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+}
+
 // ---- battery percentage curve (11 voltages: 100%, 90% ... 0%) -------------
 // Lives on the Bluetooth board. Points arrive as state.pwSoc (via pwGet) and are
 // written back one at a time as pwS<i>. The firmware holds each point between
@@ -1421,8 +1438,10 @@ function refreshSagEditor(){
   const svg = $('sagChart'), od = Number(state.outDb);
   if (!ok){ svg.innerHTML = ''; $('sagNow').textContent = ''; return; }
   const W = 320, H = 130, L = 38, R = 22, T = 10, B = 24;
-  const xmin = -40, xmax = -4, vtop = Math.max(0.3, Math.max(...g) * 1.2);
+  if (!svg._hold) svg._top = Math.max(0.3, Math.max(...g) * 1.2);
+  const xmin = -40, xmax = -4, vtop = svg._top;
   const X = db => L + (W - L - R) * (Math.min(xmax, Math.max(xmin, db)) - xmin) / (xmax - xmin), Y = v => T + (H - T - B) * (1 - v / vtop);
+  svg._inv = {x: () => 0, y: y => vtop * (1 - (y - T) / (H - T - B))};
   let out = '';
   [-36, -30, -24, -18, -12, -6].forEach(d => {
     out += '<line x1="'+X(d)+'" y1="'+T+'" x2="'+X(d)+'" y2="'+(H-B)+'" style="stroke:var(--hair)" stroke-width="1"/>' +
@@ -1432,7 +1451,7 @@ function refreshSagEditor(){
          '<text x="'+(L-5)+'" y="'+(Y(0)+3)+'" text-anchor="end" font-size="10" style="fill:var(--faint)">0</text>';
   const pts = g.map((v, i) => X(SAG_DB[i]).toFixed(1) + ',' + Y(v).toFixed(1));
   out += '<polyline points="'+pts.join(' ')+'" fill="none" style="stroke:var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>';
-  g.forEach((v, i) => { out += '<circle cx="'+X(SAG_DB[i])+'" cy="'+Y(v)+'" r="2.8" style="fill:var(--accent)"/>'; });
+  g.forEach((v, i) => { out += '<circle cx="'+X(SAG_DB[i])+'" cy="'+Y(v)+'" r="4" style="fill:var(--accent)"/>'; });
   let now = '';
   if (state.onPsu){
     now = 'On the 24 V PSU: not used';
@@ -1442,6 +1461,7 @@ function refreshSagEditor(){
            '<circle cx="'+X(od)+'" cy="'+Y(add)+'" r="4" style="fill:var(--ink)"/>';
     now = od.toFixed(1) + ' dB \u2192 +' + add.toFixed(2) + ' V';
   } else now = 'No output';
+  g.forEach((v, i) => { out += handle(X(SAG_DB[i]), Y(v), i); });
   svg.innerHTML = out; $('sagNow').textContent = now;
 }
 // ---- battery volume cap curve (S3, volcap.h) -------------------------------
@@ -1513,9 +1533,11 @@ function refreshCapEditor(){
   const v = state.capV.map(Number), c = state.capC.map(Number);
   const vs = Number(state.capVs), now = Number(state.capNow), live = !state.onPsu && Number(state.capOn) && now >= 0 && vs > 0;
   const W = 320, H = 112, L = 30, R = 14, T = 8, B = 20;
-  const x0 = Math.min(v[0], live ? vs : 99) - 0.2, x1 = Math.max(v[VCAP_N-1], live ? vs : 0) + 0.2;
-  const y0 = Math.max(0, Math.min(...c) - 10), y1 = Math.min(VCAP_CMAX, Math.max(...c) + 5);
+  if (!svg._hold) svg._dom = [Math.min(v[0], live ? vs : 99) - 0.2, Math.max(v[VCAP_N-1], live ? vs : 0) + 0.2,
+                              Math.max(0, Math.min(...c) - 10), Math.min(VCAP_CMAX, Math.max(...c) + 10)];
+  const [x0, x1, y0, y1] = svg._dom;
   const X = x => L + (W - L - R) * (x - x0) / (x1 - x0), Y = y => T + (H - T - B) * (y1 - y) / Math.max(1, y1 - y0);
+  svg._inv = {x: x => x0 + (x - L) * (x1 - x0) / (W - L - R), y: y => y1 - (y - T) * Math.max(1, y1 - y0) / (H - T - B)};
   let g = '';
   [x0 + 0.2, (x0 + x1) / 2, x1 - 0.2].forEach(x => {
     g += '<line x1="'+X(x)+'" y1="'+T+'" x2="'+X(x)+'" y2="'+(H-B)+'" style="stroke:var(--hair)" stroke-width="1"/>' +
@@ -1524,7 +1546,7 @@ function refreshCapEditor(){
   [y0, y1].forEach(y => { g += '<text x="'+(L-4)+'" y="'+(Y(y)+3)+'" text-anchor="end" font-size="10" style="fill:var(--faint)">'+Math.round(y)+'</text>'; });
   const pts = [[x0, c[0]], ...v.map((x, i) => [x, c[i]]), [x1, c[VCAP_N-1]]];
   g += '<polyline points="'+pts.map(p => X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'" fill="none" style="stroke:var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>';
-  v.forEach((x, i) => { g += '<circle cx="'+X(x)+'" cy="'+Y(c[i])+'" r="2.8" style="fill:var(--accent)"/>'; });
+  v.forEach((x, i) => { g += '<circle cx="'+X(x)+'" cy="'+Y(c[i])+'" r="4.5" style="fill:var(--accent)"/>'; });
   let text;
   if (state.onPsu) text = 'On the 24 V PSU: the wall-power ceiling applies.';
   else if (!Number(state.capOn)) text = 'Off: the battery ceiling above applies.';
@@ -1535,6 +1557,7 @@ function refreshCapEditor(){
     const target = capAt(v, c, vs), moving = target < now || target > now + 1;
     text = 'Pack ' + vs.toFixed(2) + ' V (smoothed) \u2192 cap ' + now + (moving ? ' (moving to ' + target + ')' : '');
   }
+  v.forEach((x, i) => { g += handle(X(x), Y(c[i]), i); });
   svg.innerHTML = g; $('capLive').textContent = text;
 }
 function refreshSocEditor(){
@@ -1560,8 +1583,10 @@ function refreshSocEditor(){
   const W = 320, H = 150, L = 38, R = 22, T = 10, B = 24;
   const vNow = Number(state.vPct) > 0 ? Number(state.vPct) : Number(state.vBattAvg);   // what the percentage reads
   const live = Number.isFinite(vNow) && vNow > 0;
-  const vmax = Math.max(a[0], live ? vNow : 0) + 0.1, vmin = Math.min(a[SOC_N-1], live ? vNow : 99) - 0.1;
+  if (!svg._hold) svg._dom = [Math.max(a[0], live ? vNow : 0) + 0.1, Math.min(a[SOC_N-1], live ? vNow : 99) - 0.1];
+  const [vmax, vmin] = svg._dom;
   const X = pct => L + (W - L - R) * pct / 100, Y = v => T + (H - T - B) * (vmax - v) / (vmax - vmin);
+  svg._inv = {x: () => 0, y: y => vmax - (y - T) * (vmax - vmin) / (H - T - B)};
   const pts = a.map((v, i) => X(100 - 10*i).toFixed(1) + ',' + Y(v).toFixed(1));
   let g = '';
   [0, 25, 50, 75, 100].forEach(p => {
@@ -1572,7 +1597,7 @@ function refreshSocEditor(){
     g += '<text x="'+(L-5)+'" y="'+(Y(v)+3)+'" text-anchor="end" font-size="10" style="fill:var(--faint)">'+v.toFixed(1)+'</text>';
   });
   g += '<polyline points="'+pts.join(' ')+'" fill="none" style="stroke:var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>';
-  a.forEach((v, i) => { g += '<circle cx="'+X(100-10*i)+'" cy="'+Y(v)+'" r="2.8" style="fill:var(--accent)"/>'; });
+  a.forEach((v, i) => { g += '<circle cx="'+X(100-10*i)+'" cy="'+Y(v)+'" r="4" style="fill:var(--accent)"/>'; });
   let now = '--';
   if (live){
     const pct = socPct(vNow, a);
@@ -1580,8 +1605,29 @@ function refreshSocEditor(){
          '<circle cx="'+X(pct)+'" cy="'+Y(vNow)+'" r="4" style="fill:var(--ink)"/>';
     now = vNow.toFixed(2) + ' V \u2192 ' + pct + '%' + (state.chg ? ' \u00b7 charging' : '');
   }
+  a.forEach((v, i) => { g += handle(X(100-10*i), Y(v), i); });
   svg.innerHTML = g;
   $('socNow').textContent = now;
+}
+
+// Dragging a point pushes its neighbours along, as typing does. Every move starts
+// again from how the curve was when the finger went down, so dragging back
+// undoes it, and only the final place is sent.
+{
+  let was = null;
+  dragPoints($('socChart'), {ready: () => goldReady('bt') && Array.isArray(state.pwSoc),
+    start: () => {}, move: (i, x, y) => {
+      const a = state.pwSoc, lo = i < SOC_N-1 ? a[i+1] + SOC_GAP : SOC_V_MIN, hi = i > 0 ? a[i-1] - SOC_GAP : SOC_V_MAX;
+      a[i] = Math.round(Math.min(hi, Math.max(lo, y)) * 100) / 100; refreshSocEditor(); },
+    done: i => socEdit(i, state.pwSoc[i])});
+  dragPoints($('sagChart'), {ready: () => goldReady('bt') && Array.isArray(state.pwSagG),
+    start: () => { was = [...state.pwSagG]; }, move: (i, x, y) => { state.pwSagG = [...was]; sagSet(state.pwSagG, i, y); refreshSocEditor(); },
+    done: i => { const v = state.pwSagG[i]; send('pwG'+i, v.toFixed(2), 'pwSag', v); refreshSocEditor(); }});
+  dragPoints($('capChart'), {ready: () => goldReady('s3') && capOk(),
+    start: () => { was = [[...state.capV], [...state.capC]]; },
+    move: (i, x, y) => { state.capV = [...was[0]]; state.capC = [...was[1]]; capSetV(state.capV, i, x); capSetC(state.capC, i, y); refreshCapEditor(); },
+    done: i => { if (state.capV[i] !== was[0][i]) send('capV'+i, state.capV[i].toFixed(2), 'cap', state.capV[i]);
+                 if (state.capC[i] !== was[1][i]) send('capC'+i, String(state.capC[i]), 'cap', state.capC[i]); refreshCapEditor(); }});
 }
 
 bindSlider('lEnvAtk','lEnvAtk','lEnvAtk', f2);
@@ -1621,9 +1667,10 @@ bindSlider('lim','lim','lim', v => (+v).toFixed(1)+' dB');
 document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => {
   const c = b.dataset.cmd;
   if (['play','next','prev'].includes(c)) { sendTransport(c); return; }
-  const ctl = ['save','reset','tSave','ltSave','ltGet','tGet','pwGet','pwSave','pwReset','pwSocReset','pwSagReset'].includes(c) ? c : 'transport';
+  const ctl = ['save','reset','tSave','ltSave','ltGet','tGet','pwGet','pwSave','pwReset','pwSocReset','pwSagReset','restart'].includes(c) ? c : c === 'btpair' ? 'btdev' : 'transport';
   // These throw tuning away for good, so ask first.
-  const ask = {reset:'Reset sound, lights and panel locks to factory defaults? Your EQ and tuning are erased. Volume limits stay.',
+  const ask = {restart:'Restart the speaker? Music stops for a few seconds, and the app reconnects by itself.',
+               reset:'Reset sound, lights and panel locks to factory defaults? Your EQ and tuning are erased. Volume limits stay.',
                pwReset:'Reset ALL battery settings to defaults? The percentage and sag curves are erased too.'}[c];
   if (ask && !confirm(ask)) return;
   send(c, '1', ctl, '1');
@@ -1632,32 +1679,35 @@ document.querySelectorAll('#bassSeg button').forEach(b => b.addEventListener('cl
   document.querySelectorAll('#bassSeg button').forEach(x => x.classList.toggle('on', x===b));
   send('stbass', b.dataset.v, 'stbass', b.dataset.v);
 }));
-const EQ_HINTS = ['Everyday sound: the tuned base curve with some extra bass.',
-                  'More bass on top of the base curve.',
-                  'The most bass. Check for pumping at full volume.'];
-// 11-band graphic EQ. Gains per profile arrive as eq0/eq1/eq2 arrays (one
+// 13-band graphic EQ (11 before S3 firmware 5.0: the sliders follow whatever
+// the speaker sends). Gains per profile arrive as eq0/eq1/eq2 arrays (one
 // message each, requested with eqGet) and are written back as eq<profile><band>
 // (band 10 is "eq<p>10"). Range matches EQ_GAIN_MIN/MAX on the S3.
-const EQ_LABELS = ['100','140','190','260','360','560','900','1.5k','3k','8k','12.5k'];
+const EQ_LABELS_11 = ['100','140','190','260','360','560','900','1.5k','3k','8k','12.5k'];
+const EQ_LABELS_13 = ['70','100','140','190','260','360','560','900','1.5k','3k','5k','8k','12.5k'];
+let EQ_LABELS = EQ_LABELS_13;
 const EQ_MIN = -30, EQ_MAX = 60;
-// The base curve from the October 2026 pink-noise tuning (Mild, before
-// any bass was added). The old 7 kHz shelf (-4) is split into the 8 kHz bell
-// and 12.5 kHz shelf the same way the S3 converts it.
-const EQ_BASE = [0, -10, -5, 1, 0, 0, -4, -1, 3, -2.4, -4.8];
+// The base curve lives on the speaker (eqB, 4.6) and can be replaced with
+// Save as base. This is only for older firmware that doesn't send one.
+const EQ_BASE_11 = [0, -10, -5, 1, 0, 0, -4, -1, 3, -2.4, -4.8];
+const eqBase = () => Array.isArray(state.eqB) && state.eqB.length === EQ_LABELS.length ? state.eqB : EQ_LABELS.length === 11 ? EQ_BASE_11 : [0, 0, -10, -5, 1, 0, 0, -4, -1, 3, 0, -2.4, -4.8];
 const eqSliders = [], eqNums = [];
 let eqDrag = -1, eqLastLive = 0;
 let eqTab = 0, lastEqProfile = null;
 function syncEqTabToActive(){
   if (state.stbass === undefined || state.stbass === lastEqProfile) return;
   lastEqProfile = Number(state.stbass); eqTab = lastEqProfile;
-  $('eqHint').textContent = EQ_HINTS[eqTab];
   document.querySelectorAll('#eqTabs button').forEach(x => x.classList.toggle('on', +x.dataset.v===eqTab));
 }
 function refreshEqEditor(){
   const arr = state['eq'+eqTab];
+  if (Array.isArray(arr) && arr.length !== EQ_LABELS.length && (arr.length === 11 || arr.length === 13)) {
+    EQ_LABELS = arr.length === 11 ? EQ_LABELS_11 : EQ_LABELS_13; eqBuild();
+  }
   const ok = Array.isArray(arr) && arr.length === EQ_LABELS.length;
   $('eqx').classList.toggle('loading', !ok);
   $('eqBase').disabled = !ok;   // gold.js owns .disabled (connection gating)
+  $('eqBaseSave').hidden = !Array.isArray(state.eqB);
   eqSliders.forEach((el, b) => {
     el.disabled = !ok;
     if (eqNums[b]) eqNums[b].disabled = !ok;
@@ -1680,8 +1730,9 @@ function eqEdit(b, v, final){
   eqLastLive = now;
   send(key, v.toFixed(1), null, v, true);
 }
-{
+function eqBuild(){
   const host = $('eqx');
+  host.replaceChildren(); eqSliders.length = eqNums.length = 0; eqDrag = -1;
   EQ_LABELS.forEach((lab, b) => {
     const col = document.createElement('div'); col.className = 'eqb';
     const out = document.createElement('input');
@@ -1698,6 +1749,8 @@ function eqEdit(b, v, final){
       if (document.activeElement !== out) out.value = String(Math.round(v*10)/10);   // don't fight typing
       col.classList.toggle('boost', v > 0.05);
     };
+    out.addEventListener('focus', () => padShow(b));
+    out.addEventListener('blur', () => setTimeout(() => { if (padBand === b && document.activeElement !== out) padShow(-1); }, 150));
     // Type a value instead of dragging. Held to the same limits as the firmware.
     out.addEventListener('change', () => {
       let v = parseFloat(out.value);
@@ -1715,19 +1768,39 @@ function eqEdit(b, v, final){
     eqSliders.push(el); eqNums.push(out);
   });
 }
+eqBuild();
 $('eqBase').addEventListener('click', () => {
   const arr = state['eq'+eqTab];
   if (!Array.isArray(arr)) return;
   for (let b = 0; b < EQ_LABELS.length; b++){
-    if (arr[b] === EQ_BASE[b]) continue;
-    arr[b] = EQ_BASE[b];
-    send('eq'+eqTab+b, EQ_BASE[b].toFixed(1), 'eq', EQ_BASE[b], true);
+    const v = eqBase()[b];
+    if (arr[b] === v) continue;
+    arr[b] = v;
+    send('eq'+eqTab+b, v.toFixed(1), 'eq', v, true);
   }
   refreshEqEditor();
 });
+$('eqBaseSave').addEventListener('click', () => {
+  if (!Array.isArray(state['eq'+eqTab])) return;
+  const name = document.querySelector('#eqTabs button.on').textContent;
+  if (confirm('Make the ' + name + ' curve the new base? It replaces the old base curve. Your profiles don\u2019t change.'))
+    send('eqBaseSet', eqTab, 'eq', eqTab);
+});
+// Phone number pads often have no minus key, so tapping a band's number brings
+// up -1, +/- and +1 under the sliders. pointerdown is swallowed so the number
+// keeps the keyboard open.
+let padBand = -1;
+function padShow(b){ padBand = b; $('eqPad').hidden = b < 0; if (b >= 0) $('eqPadHz').textContent = EQ_LABELS[b] + ' Hz'; }
+$('eqPad').addEventListener('pointerdown', e => e.preventDefault());
+$('eqPad').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || padBand < 0) return;
+  const el = eqNums[padBand], cur = parseFloat(el.value) || 0;
+  const v = Math.min(EQ_MAX, Math.max(EQ_MIN, b.dataset.pad === 'sign' ? -cur : cur + Number(b.dataset.pad)));
+  el.value = Math.round(v * 10) / 10;
+  el.dispatchEvent(new Event('change'));
+});
 document.querySelectorAll('#eqTabs button').forEach(b => b.addEventListener('click', () => {
   eqTab = +b.dataset.v;
-  $('eqHint').textContent = EQ_HINTS[eqTab];
   document.querySelectorAll('#eqTabs button').forEach(x => x.classList.toggle('on', x===b));
   refreshEqEditor();
 }));
@@ -1754,58 +1827,79 @@ document.addEventListener('keydown', e => {
 function showErr(m){ const e=$('err'); e.textContent=m; e.classList.add('on');
   setTimeout(()=>e.classList.remove('on'), 4000); }
 
+// Opens the control link to a speaker Chrome has already let us use. Needs no
+// picker, so it also works for coming back after a restart.
+let lastDevice = null, wantDrop = false, reconnecting = false;
+const onChunk = e => onState(dec.decode(e.target.value));
+async function openLink(dev){
+  dev.addEventListener('gattserverdisconnected', onDrop);     // same function: only ever added once
+  const srv = await dev.gatt.connect();
+  const s = await srv.getPrimaryService(SVC);
+  const ctrl = await s.getCharacteristic(CTRL), stat = await s.getCharacteristic(STAT);
+  // Only on LED firmware 4.3 and later; without it, app updates are hidden.
+  const fw = await s.getCharacteristic(FWCH).catch(() => null);
+  await stat.startNotifications();
+  stat.addEventListener('characteristicvaluechanged', onChunk);
+  device = lastDevice = dev; ctrlChar = ctrl; statChar = stat; fwChar = fw; wantDrop = false;
+  // An explicit read returns whatever the characteristic currently holds,
+  // which may predate framing. Terminate it so it parses as one frame.
+  onState(dec.decode(await stat.readValue()) + '\n');
+  // Subscribed by this point, so asking now actually works.
+  setTimeout(() => { send('listGet','1'); }, 200);
+  setTimeout(() => { send('ltGet','1'); send('tGet','1'); send('pwGet','1'); }, 500);
+  setTimeout(() => { send('eqGet','1'); send('capGet','1'); }, 800);
+  render();
+}
+const overlay = (title, text, button) => {
+  $('connectTitle').textContent = title; $('connectText').textContent = text;
+  $('connectBtn').textContent = button; $('connectBtn').disabled = false;
+};
+const overlayIdle = () => overlay('Connect to LarbyBox', 'Connect over Bluetooth to control sound, lighting and settings.', 'Connect');
+
 $('connectBtn').addEventListener('click', async () => {
-  if (device && device.gatt.connected){ device.gatt.disconnect(); return; }
+  if (reconnecting){ reconnecting = false; overlayIdle(); return; }          // Cancel
   if (!navigator.bluetooth) return showErr('This browser has no Web Bluetooth. Use Chrome or Edge.');
   const btn = $('connectBtn');
-  btn.disabled = true;
-  btn.textContent = 'Connecting…';
+  btn.disabled = true; btn.textContent = 'Connecting\u2026';
   try{
-    device = await navigator.bluetooth.requestDevice({ filters:[{ services:[SVC] }] });
-    device.addEventListener('gattserverdisconnected', onDrop);
-    const srv = await device.gatt.connect();
-    const s = await srv.getPrimaryService(SVC);
-    ctrlChar = await s.getCharacteristic(CTRL);
-    statChar = await s.getCharacteristic(STAT);
-    // Only on LED firmware 4.3 and later; without it, app updates are hidden.
-    fwChar = await s.getCharacteristic(FWCH).catch(() => null);
-    await statChar.startNotifications();
-    statChar.addEventListener('characteristicvaluechanged',
-      e => onState(dec.decode(e.target.value)));
-    // An explicit read returns whatever the characteristic currently holds,
-    // which may predate framing. Terminate it so it parses as one frame
-    // rather than waiting to be joined to the next notification.
-    onState(dec.decode(await statChar.readValue()) + '\n');
-    // Pull both tuning sets immediately - sliders showing compiled-in
-    // defaults while the hardware runs something else would be worse than
-    // showing nothing.
-    // Subscribed by this point, so asking now actually works. The board
-    // also re-sends on its own until listGot arrives, which covers the case
-    // where this request is the thing that gets lost.
-    setTimeout(() => { send('listGet','1'); }, 200);
-    setTimeout(() => { send('ltGet','1'); send('tGet','1'); send('pwGet','1'); }, 500);
-    setTimeout(() => { send('eqGet','1'); send('capGet','1'); }, 800);
-    btn.textContent = 'Disconnect';
-    btn.disabled = false;
-    render();
+    await openLink(await navigator.bluetooth.requestDevice({ filters:[{ services:[SVC] }] }));
   } catch(e){
     if (e.name !== 'NotFoundError') showErr('Could not connect: ' + e.message);
-    device = null;
-    btn.textContent = 'Connect';
-    btn.disabled = false;
-    render();
+    device = null; render();
   }
+  overlayIdle();
 });
 function onDrop(){
   device=null; ctrlChar=null; statChar=null; fwChar=null; state={}; rxBuf='';
-  // Clear the built-grid caches too. Without this, tiles from the previous
-  // session stay in the DOM and buildFxShelf's early-return sees a matching
-  // name list and skips rebuilding - so a stale grid can outlive the
-  // connection it came from and look like live data.
+  // Clear the built-grid cache too, or a stale grid outlives its connection.
   fxNames = [];
   lastUptime = null;
   txQueue.splice(0).forEach(i => { if (i.raw) i.fail(new Error('Disconnected.')); });   // nothing queued survives a disconnect
-  $('connectBtn').textContent='Connect'; render();
+  render();
+  if (wantDrop){ wantDrop = false; overlayIdle(); }
+  else reconnect();
+}
+// The speaker went away without being asked to: restarted, updated, or out of
+// range. Keep trying the same one for 90 s; Cancel stops it.
+async function reconnect(){
+  if (reconnecting || !lastDevice) return;
+  reconnecting = true;
+  overlay('Reconnecting\u2026', 'Lost the speaker. It will come back by itself if it\u2019s on and nearby.', 'Cancel');
+  const until = Date.now() + 90000;
+  let wait = 2500;                              // a restart takes about this long
+  while (reconnecting && Date.now() < until){
+    await new Promise(r => setTimeout(r, wait)); wait = 1500;
+    if (!reconnecting) return;
+    let timer;
+    try {
+      await Promise.race([openLink(lastDevice), new Promise((_, no) => { timer = setTimeout(() => no(new Error('timeout')), 12000); })]);
+      clearTimeout(timer); reconnecting = false; overlayIdle(); render(); return;
+    } catch(e){
+      clearTimeout(timer); device = null;
+      try { lastDevice.gatt.disconnect(); } catch(x){}
+    }
+  }
+  if (reconnecting){ reconnecting = false; overlayIdle(); showErr('Couldn\u2019t find the speaker again. Is it on?'); }
 }
 
 /* ---------- PWA ----------
