@@ -23,7 +23,7 @@
   --ink:#f4f3f0; --dim:#95938d; --faint:#605e59;
   --accent:#f0b429;        /* app chrome - the tweeter gold */
   --onaccent:#1a1204;      /* text on top of the accent */
-  --led:#f0b429;           /* mirrors the speaker's actual LED colour */
+  --led:#f0b429;           /* effect picker highlight */
   /* Confirmation states stay distinct from the accent on purpose - with a
      gold chrome, green now means "confirmed" and nothing else. */
   --live:#f0b429; --good:#4ec97f; --bad:#e2574c;
@@ -35,83 +35,9 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* ================= HERO ================= */
-.hero{aspect-ratio:1/0.6;position:relative;overflow:hidden;border-radius:0 0 26px 26px}
-.hero-canvas{position:absolute;inset:0;background:#0f0f10;transition:background 1.2s ease}
-.hero-canvas::after{content:'';position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 50%,transparent 38%,rgba(0,0,0,.58) 100%)}
-.hero-fx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.hero-fx i{width:42%;aspect-ratio:1;border-radius:50%}
-
-/* Each treatment mirrors what presets.ino actually renders, so the hero
-   describes the speaker rather than decorating the screen. */
-.hero-canvas[data-fx=off]{background:#0f0f10}
-.hero-canvas[data-fx=off] .hero-fx i{display:none}
-.hero-canvas[data-fx=breathe]{background:
-  radial-gradient(circle at 40% 30%,color-mix(in srgb,var(--led) 75%,white),transparent 55%),
-  radial-gradient(circle at 70% 75%,color-mix(in srgb,var(--led) 55%,black),transparent 50%),#0f0f10}
-.hero-canvas[data-fx=breathe] .hero-fx i{
-  background:radial-gradient(circle,color-mix(in srgb,var(--led) 60%,white),transparent 70%);
-  animation:hBreathe 2.4s ease-in-out infinite}
-@keyframes hBreathe{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:1;transform:scale(1.04)}}
-.hero-canvas[data-fx=huedrift]{background:linear-gradient(120deg,#ff5c8a,#ffcb3d,#3ddc84,#5aa9e6,#a76ce0,#ff5c8a);
-  background-size:280% 280%;animation:hDrift 6s ease infinite}
-@keyframes hDrift{0%{background-position:0% 50%}100%{background-position:100% 50%}}
-.hero-canvas[data-fx=huedrift] .hero-fx i{display:none}
-.hero-canvas[data-fx=twotone]{background:linear-gradient(115deg,
-  color-mix(in srgb,var(--led) 85%,white),color-mix(in srgb,var(--led) 85%,white) 42%,
-  color-mix(in srgb,var(--led) 45%,#5aa9e6) 58%,color-mix(in srgb,var(--led) 45%,#5aa9e6));
-  background-size:240% 100%;animation:hTwo 5s ease-in-out infinite alternate}
 @keyframes hTwo{0%{background-position:0% 50%}100%{background-position:100% 50%}}
-.hero-canvas[data-fx=twotone] .hero-fx i{display:none}
-.hero-canvas[data-fx=basspulse]{background:
-  radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--led) 30%,#0f0f10),#0f0f10 70%)}
-.hero-canvas[data-fx=basspulse] .hero-fx i{
-  background:radial-gradient(circle,color-mix(in srgb,var(--led) 80%,white),transparent 72%);
-  animation:hPulse .95s cubic-bezier(.2,.8,.3,1) infinite}
-@keyframes hPulse{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.25);opacity:1}}
-.hero-canvas[data-fx=strobe]{background:#0f0f10}
-.hero-canvas[data-fx=strobe] .hero-fx i{background:#fff;width:100%;height:100%;aspect-ratio:auto;
-  border-radius:0;animation:hStrobe 1.3s steps(1) infinite}
-@keyframes hStrobe{0%,8%{opacity:.95}9%,100%{opacity:0}}
-.hero-canvas[data-fx=sparkle]{background:
-  radial-gradient(circle at 22% 28%,#fff 0 2px,transparent 3px) 0 0/40px 40px,
-  radial-gradient(circle at 68% 62%,#fff 0 1.6px,transparent 2.6px) 0 0/32px 32px,
-  radial-gradient(circle at 45% 80%,color-mix(in srgb,var(--led) 80%,white) 0 2px,transparent 3px) 0 0/50px 50px,
-  radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--led) 22%,#0f0f10),#0f0f10 75%)}
-.hero-canvas[data-fx=sparkle] .hero-fx i{display:none}
-@media (prefers-reduced-motion:reduce){ .hero-canvas,.hero-fx i{animation:none!important} }
-/* LarbyBox LED 2.5 effect previews */
-.hero-canvas[data-fx=colourflow]{background:linear-gradient(120deg,#3dd0dc,#4a8ef0,#a765e0,#e05ca7);background-size:220% 100%;animation:hFlow 8s linear infinite}
-.hero-canvas[data-fx=colourflow] .hero-fx i{display:none}
-.hero-canvas[data-fx=strobe]{background:#080808;animation:hStrobe 1.1s steps(1) infinite}
-.hero-canvas[data-fx=strobe] .hero-fx i{display:none}
-.hero-canvas[data-fx=comet]{background:linear-gradient(115deg,#0f0f10 15%,#3dd0dc 35%,#a765e0 46%,#fff 50%,#0f0f10 58%);background-size:240% 100%;animation:hFlow 5s linear infinite}
-.hero-canvas[data-fx=comet] .hero-fx i{display:none}
-.hero-canvas[data-fx=sparkle]{background:radial-gradient(circle at 18% 34%,#fff 0 2px,transparent 3px),radial-gradient(circle at 49% 67%,#c86bff 0 1.7px,transparent 2.6px),radial-gradient(circle at 78% 28%,#fff 0 1.4px,transparent 2.4px),#08080b}
-.hero-canvas[data-fx=sparkle] .hero-fx i{display:none}
-@keyframes hFlow{from{background-position:0 0}to{background-position:220% 0}}
-.a-colourflow{background:linear-gradient(120deg,#3dd0dc,#4a8ef0,#a765e0,#e05ca7)}
-.a-wave{background:linear-gradient(to bottom,#08090c 0 20%,#fff 26%,#4a8ef0 34%,#a765e0 46%,#0c0c10 72%)}
-.a-strobe{background:linear-gradient(100deg,#fff 0 44%,#111 45% 55%,#a765e0 56% 100%)}
-.a-comet{background:linear-gradient(115deg,#111 18%,#3dd0dc 39%,#fff 50%,#a765e0 54%,#111 70%)}
-.a-sparkle{background:radial-gradient(circle at 28% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 72% 65%,#c86bff 0 1.5px,transparent 3px),#08080b}
 
-
-.hero-top{position:absolute;top:0;left:0;right:0;padding:18px 18px 0;display:flex;align-items:center;gap:10px}
-.hero-top .name{font-weight:800;font-size:16px}
-.hero-top .spacer{flex:1}
-.hero-top .batt{font-weight:700;font-size:15px;color:var(--accent)}
-.hero-bottom{position:absolute;left:0;right:0;bottom:0;padding:0 20px 16px}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:#fff;
-  letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;background:rgba(0,0,0,.32);
-  padding:4px 10px 4px 8px;border-radius:20px;backdrop-filter:blur(4px)}
-.live i{width:6px;height:6px;border-radius:50%;background:var(--led);animation:blink 1.4s infinite}
-.live.warn{background:rgba(226,87,76,.85)}
-.live.warn i{background:#fff}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-.hero-bottom h1{margin:0;font-size:25px;font-weight:800;letter-spacing:-.02em}
-.hero-bottom p{margin:3px 0 0;color:#d7e3dc;font-size:12.5px;font-weight:600}
 
 .chips{display:flex;gap:6px;padding:12px 18px 4px;flex-wrap:wrap}
 .chip{font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--card);
@@ -123,36 +49,17 @@ main{padding:14px 18px 0;max-width:560px;margin:0 auto}
 .view{display:none} .view.on{display:block}
 
 /* ================= SHELF ================= */
-.shelf-hd{margin-bottom:10px}
-.shelf-hd h2{font-size:12.5px;font-weight:700;color:var(--dim);text-transform:uppercase;
-  letter-spacing:.04em;margin:0}
+
 .shelf{display:flex;gap:12px;overflow-x:auto;padding:0 18px 6px;margin:0 -18px 14px}
 .shelf::-webkit-scrollbar{display:none}
 .shelf button{flex:0 0 78px;text-align:left}
 .shelf .art{width:78px;height:78px;border-radius:13px;position:relative;overflow:hidden;
   border:2px solid transparent}
-/* Base fallback fill. Kept as a single-class rule on purpose: ".shelf .art"
-   above is two classes and would always beat the single-class .a-* preview
-   rules below regardless of source order, which is why every preview except
-   basspulse/strobe (which only paint via ::after, never touching this
-   property) was rendering blank. Same specificity + later source order lets
-   each .a-* rule win instead. */
-.art{background:var(--card2)}
+.art{background:var(--card2)}   /* effect previews: .fxp in gold.css */
 .shelf button.on .art{border-color:var(--led)}
 .shelf span{display:block;font-size:10.5px;font-weight:700;margin-top:6px;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes sweep{0%{background-position:0 0}100%{background-position:200% 0}}
-.a-off{background:var(--card2)}
-.a-breathe{background:radial-gradient(circle,#a765e0,#1a0f2a 75%);animation:hBreathe 2.6s ease-in-out infinite}
-.a-huedrift{background:linear-gradient(90deg,#ff5c8a,#ffcb3d,#3ddc84,#5aa9e6,#ff5c8a);
-  background-size:220% 100%;animation:sweep 3.6s linear infinite}
-.a-twotone{background:linear-gradient(115deg,#a765e0,#a765e0 45%,#3dd0dc 55%,#3dd0dc);
-  background-size:240% 100%;animation:sweep 5s ease-in-out infinite alternate}
-.a-basspulse::after{content:'';position:absolute;inset:20%;border-radius:50%;
-  background:radial-gradient(circle,#ff4d7d,#3a0a1c 72%);animation:hPulse .95s ease-in-out infinite}
-.a-strobe::after{content:'';position:absolute;inset:0;background:#fff;animation:hStrobe 1.2s steps(1) infinite}
-.a-sparkle{background:radial-gradient(circle at 28% 30%,#fff 0 1.8px,transparent 2.6px) 0 0/26px 26px,
-  radial-gradient(circle at 68% 66%,#c86bff 0 1.6px,transparent 2.4px) 0 0/22px 22px,#0d0a14}
 
 /* ================= CONTROLS ================= */
 .group{margin-bottom:18px;transition:opacity .2s}
@@ -167,7 +74,7 @@ main{padding:14px 18px 0;max-width:560px;margin:0 auto}
 .card{background:var(--card);border-radius:18px;padding:17px 20px;margin-bottom:12px}
 .ctl{margin-bottom:14px}
 .ctl:last-child{margin-bottom:0}
-.ctl.na{opacity:.32;pointer-events:none}
+
 .ctl-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
 .ctl-hd label{font-size:12.5px;font-weight:600;color:var(--dim)}
 .ctl-hd .val{margin-left:auto;font-size:16px;font-weight:800}
@@ -225,13 +132,6 @@ body.has-savebar main{padding-bottom:84px}
 .vol12-off{display:none}
 #ctl-vol12.missing .vol12-off{display:block}
 .cap-toggle{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
-#v-panel #saverGroup,#saverGroup{background:none;border:0;border-top:1px solid var(--hair);border-radius:0;box-shadow:none;padding:16px 0 0;margin:18px 0 0}
-#saverGroup #ctl-pwSaverPct{margin-top:12px}
-.saver-group .group-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.saver-group #saverPctSeg{margin-top:6px}
-.saver-group .setting-help{margin-top:10px}
-.saver-state{font-size:12px;font-weight:700;color:var(--dim)}
-.saver-on .saver-state{color:var(--accent)}
 .cap-toggle input{width:18px;height:18px;accent-color:var(--accent)}
 #capBox.loading{opacity:.35;pointer-events:none}
 #capBox.off #capChart,#capBox.off .cap-grid{opacity:.45}
@@ -265,9 +165,9 @@ body.has-savebar main{padding-bottom:84px}
 .eqv input[type=range]{position:absolute;left:0;top:var(--eqh);width:var(--eqh);height:30px;margin:0;
   transform-origin:0 0;transform:rotate(-90deg);touch-action:none;cursor:pointer}
 .eqv input[type=range]::-webkit-slider-runnable-track{
-  background:linear-gradient(to right,#38393b 0 42.1%,var(--accent) 42.1% 43.6%,#38393b 43.6%)}
+  background:linear-gradient(to right,transparent calc(33.33% + 2.5px),var(--accent) calc(33.33% + 2.5px) calc(33.33% + 5.5px),transparent calc(33.33% + 5.5px)) #38393b}
 .eqv input[type=range]::-moz-range-track{
-  background:linear-gradient(to right,#38393b 0 42.1%,var(--accent) 42.1% 43.6%,#38393b 43.6%)}
+  background:linear-gradient(to right,transparent calc(33.33% + 2.5px),var(--accent) calc(33.33% + 2.5px) calc(33.33% + 5.5px),transparent calc(33.33% + 5.5px)) #38393b}
 .eqv input[type=range]::-moz-range-progress{background:transparent}
 .eqv input[type=range]:disabled{opacity:.35}
 .eqx.loading{opacity:.35;pointer-events:none}
@@ -279,12 +179,6 @@ body.has-savebar main{padding-bottom:84px}
 #eqBaseNote{font-size:11px;color:var(--faint)}
 @media (min-width:761px){ .eqx{--eqh:240px;gap:6px} .eqv{width:34px} .eqv input[type=range]{height:34px} }
 @media (max-width:380px){ .eqx{--eqh:170px;gap:0} .eqb label,.eqb .eqnum{font-size:10px} }
-
-.cdots{display:flex;gap:9px;flex-wrap:wrap}
-.cdots button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;
-  transition:transform .08s,border-color .15s}
-.cdots button:active{transform:scale(.9)}
-.cdots button.on{border-color:var(--ink)}
 
 .seg{display:flex;gap:6px}
 .seg button{flex:1;padding:12px 6px;border-radius:100px;background:var(--card2);
@@ -299,8 +193,6 @@ body.has-savebar main{padding-bottom:84px}
 .pair{width:100%;padding:13px;border-radius:100px;background:var(--card2);font-size:12.5px;
   font-weight:700;color:var(--dim);min-height:46px}
 
-.with-toggle{display:flex;gap:10px;align-items:center}
-.with-toggle input[type=range]{flex:1}
 .mute{padding:0 14px;height:38px;border-radius:100px;background:var(--card2);
   font-size:11.5px;font-weight:700;color:var(--dim);min-width:62px}
 .mute.on{background:var(--bad);color:#fff}
@@ -310,8 +202,7 @@ body.has-savebar main{padding-bottom:84px}
 /* A card whose hardware isn't present. Distinct from .offline (a board that
    should be there and isn't) - this one is honestly "not built yet". */
 .group.missing{opacity:.4;pointer-events:none}
-.missing-note{display:none;font-size:10.5px;color:var(--dim);font-weight:700;margin-left:auto}
-.group.missing .missing-note{display:block}
+
 .group.missing .offline-note{display:none}
 
 .saved-pill{margin-left:auto;font-size:10px;font-weight:800;padding:3px 9px;
@@ -351,104 +242,20 @@ body.has-savebar main{padding-bottom:84px}
 
 .dock{position:fixed;left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));z-index:29;
   padding:0 18px;pointer-events:none}
-.dock-in{display:flex;gap:8px;max-width:560px;margin:0 auto;pointer-events:auto}
+
 .dock button{flex:1;padding:13px;border-radius:100px;font-size:13px;font-weight:800;
   background:var(--ink);color:var(--bg);min-height:48px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-.dock button.ghost{flex:0 0 auto;padding:13px 18px;background:var(--card2);color:var(--dim)}
+
 .err{font-size:11.5px;color:var(--bad);text-align:center;margin-bottom:7px;display:none;pointer-events:auto}
 .err.on{display:block}
 
-/* ================= DESKTOP =================
-   Below this width the app is the single-page-at-a-time mobile layout above.
-   Above it: the hero stops growing with viewport width (aspect-ratio scaling
-   is what made it huge), and all four sections are shown together in
-   balanced columns instead of hidden behind the tab bar, since there's
-   room to just show everything. */
-@media (min-width:880px){
-  body{padding-bottom:44px}
-
-  /* Hero stops scaling with the viewport - an aspect-ratio hero becomes
-     absurdly tall on a wide screen. Fixed height, capped width instead. */
-  .hero{aspect-ratio:auto;height:250px;max-width:1180px;margin:0 auto;border-radius:24px}
-  .hero-bottom h1{font-size:30px}
-  .chips{max-width:1180px;margin:0 auto;padding:14px 0 4px}
-
-  /* Multi-column, not grid. Grid aligns items into rows, so every row is as
-     tall as its tallest card and everything shorter leaves dead space under
-     it - CSS grid has no masonry. Columns pack tightly with no gaps.
-     The usual objection to columns is that content flows top-to-bottom then
-     wraps, so reading order stops matching visual order. That mattered when
-     this was four huge tab-sized blocks; with a dozen small self-contained
-     cards, each with its own heading, it reads fine. */
-  main{max-width:1180px;padding:22px 24px 0;
-       column-count:3;column-gap:20px}
-  .view{display:contents!important}
-  .group{background:var(--card);border-radius:20px;padding:20px 22px;
-    margin:0 0 20px;break-inside:avoid;-webkit-column-break-inside:avoid}
-
-  /* Nested cards inside an already-carded group is one border too many. */
-  .card{background:transparent;padding:0;margin:0}
-
-  /* No horizontal scrolling on a desktop - there's room to just show them
-     all. The shelf pattern only makes sense on a phone. */
-  .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));
-    gap:12px;overflow:visible;margin:0 0 4px;padding:0}
-  .shelf button{flex:none;width:100%}
-  .shelf .art{width:100%;height:auto;aspect-ratio:1}
-
-  .island{display:none}
-  /* Floating top-right rather than pinned to the bottom of the page. On a
-     phone the bottom is where your thumb is; on a laptop it's the furthest
-     point from where you're reading, and with the page scrolling it was
-     only reachable at the very end. Connect state is something you want
-     visible and clickable the whole time. */
-  .dock{position:fixed;top:24px;right:28px;left:auto;bottom:auto;
-    padding:0;z-index:40;width:auto}
-  .dock-in{max-width:none;flex-direction:column;align-items:stretch;gap:8px}
-  .dock button{flex:0 0 auto;min-width:150px;padding:11px 18px;font-size:12.5px;
-    box-shadow:0 6px 24px rgba(0,0,0,.5)}
-  .dock button.ghost{min-width:0;
-    background:rgba(30,31,34,.92);backdrop-filter:blur(10px)}
-  .err{text-align:right;max-width:260px;margin-left:auto}
-
-  /* The hero is capped at 1180px and centred, so above roughly 1240px the
-     floating buttons sit in the empty margin beside it rather than on top
-     of it. Below that they overlap the hero's top-right corner, which is
-     empty space anyway - the title and badge are bottom-left. */
-}
-
-/* Narrower laptops - three columns gets cramped below about 1200px. */
-@media (min-width:880px) and (max-width:1199px){
-  main{column-count:2}
-}
-
-@media (min-width:1500px){
-  main{max-width:1560px;column-count:4}
-  .hero,.chips{max-width:1560px}
-}
-
-.hero-canvas[data-fx=vumeter],.a-vumeter{background:linear-gradient(to right,#23df65 0 57%,#ffe145 57% 79%,#ff4545 79%);}
-.hero-canvas[data-fx=vumeter] .hero-fx{display:none}
-.hero-canvas[data-fx=vumeter]::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 6%,#111 6% 7.14%);}
 </style>
 <link rel="stylesheet" href="gold.css">
 </head>
 <body>
 
-<div class="hero">
-  <div class="hero-canvas" id="heroCanvas" data-fx="off"><div class="hero-fx"><i></i></div></div>
-  <div class="hero-top">
-    <span class="name">LarbyBox</span><span class="spacer"></span>
-    <span class="batt" id="battPct">--%</span>
-  </div>
-  <div class="hero-bottom">
-    <div class="live"><i></i><span id="heroBadge">Offline</span></div>
-    <h1 id="heroTitle">Not connected</h1>
-    <p id="heroSub">Connect to your speaker to begin</p>
-  </div>
-</div>
-
 <div class="chips">
+  <span class="batt" id="battPct">--%</span>
   <span class="chip" id="chipLink"><i></i>offline</span>
   <span class="chip" id="chipBt"><i></i>bluetooth</span>
   <span class="chip" id="chipS3"><i></i>dsp</span>
@@ -465,17 +272,17 @@ body.has-savebar main{padding-bottom:84px}
       <div class="ctl-msg" id="msg-ledpreset"></div></div>
   </div>
 
-  <!-- Brightness belongs to the LED board, same as the effect shelf above
-       it, so it doesn't carry the DSP-offline gate. There is no colour
-       picker: every effect chooses its own colours. -->
+  <!-- On/off belongs to the LED board, same as the effect shelf above it,
+       so it doesn't carry the DSP-offline gate. Brightness is automatic
+       (4.2): 50% on battery, 100% on mains. -->
   <div class="group">
     <div class="group-hd"><h2>Lights</h2></div>
     <div class="card">
-      <div class="ctl" id="ctl-ledbright">
-        <div class="ctl-hd"><label for="bright">Brightness</label><span class="val" id="brightVal">128</span></div>
-        <input type="range" id="bright" min="0" max="255" value="128" aria-describedby="help-bright">
-        <p class="setting-help" id="help-bright">Bottom lights only; button lights are unaffected. Every startup begins at 50% on battery or 100% on mains, then this adjusts it until the next restart.</p>
-        <div class="state"></div><div class="ctl-msg" id="msg-ledbright"></div>
+      <div class="ctl" id="ctl-lights">
+        <label class="switch-row"><span class="switch-text">Lights on<small id="lightsAuto">Brightness is automatic: 50% on battery, 100% on mains.</small></span>
+          <input type="checkbox" class="switch" id="lightsOn" role="switch" checked></label>
+        <p class="setting-help">Bottom lights only; the button lights always stay on. A click of the lights knob on the speaker does the same. The lights start on at every power-up.</p>
+        <div class="state"></div><div class="ctl-msg" id="msg-lights"></div>
       </div>
     </div>
   </div>
@@ -516,24 +323,6 @@ body.has-savebar main{padding-bottom:84px}
     </div>
   </div>
 
-  <!-- Battery saver lives on the BT board (it owns the battery), so it gates
-       on that board. The switch and the auto threshold save themselves. -->
-  <div class="group saver-group" data-board="bt" id="saverGroup">
-    <div class="group-hd"><h2>Battery saver</h2><span class="val saver-state" id="saverState">--</span>
-      <span class="offline-note">Bluetooth board offline</span></div>
-    <div class="ctl" id="ctl-pwSaver">
-      <label class="cap-toggle"><input type="checkbox" id="pwSaver"> Battery saver on</label>
-      <div class="state"></div><div class="ctl-msg" id="msg-pwSaver"></div>
-    </div>
-    <div class="ctl" id="ctl-pwSaverPct">
-      <div class="ctl-hd"><label>Turn on by itself at</label></div>
-      <div class="seg" id="saverPctSeg">
-        <button data-v="0">Never</button><button data-v="10">10%</button><button data-v="20">20%</button><button data-v="30">30%</button>
-      </div>
-      <div class="state"></div><div class="ctl-msg" id="msg-pwSaverPct"></div>
-    </div>
-    <p class="setting-help">Halves the bass boost, runs the lights at half brightness with only the front row lit (Comet still goes all the way round), and turns off the Spectrum back flash. Automatic saver switches off again 5% above the threshold. Never on the PSU. Saved straight away. On the speaker: hold the media button for 10 seconds (falling chime = on, rising = off).</p>
-  </div>
 </section>
 
 <section class="view" id="v-sound" data-title="Sound & DSP">
@@ -591,7 +380,7 @@ body.has-savebar main{padding-bottom:84px}
     <div class="group-hd"><h2>Volume ceilings</h2><em>by power source</em>
       <span class="offline-note">DSP offline</span></div>
     <div class="card">
-      <p class="setting-help">On the speaker's 0&ndash;115 scale. The volume dial on Home shows 100% at whichever limit is in force. The two limits save themselves straight away; the cap curve below is saved with Save.</p>
+      <p class="setting-help">On the speaker's 0&ndash;115 scale. The volume dial on Control shows 100% at whichever limit is in force. The two limits save themselves straight away; the cap curve below is saved with Save.</p>
       <div class="ctl" id="ctl-vol12">
         <div class="ctl-hd"><label for="vol12">On battery</label><span class="val" id="vol12Val">90</span></div>
         <input type="range" id="vol12" min="0" max="115" value="90">
@@ -643,7 +432,7 @@ body.has-savebar main{padding-bottom:84px}
 
 <section class="view" id="v-power" data-title="Power & System">
   <div class="group" data-board="bt">
-    <div class="group-hd"><h2>Rails</h2><span class="offline-note">Bluetooth offline</span></div>
+    <div class="group-hd"><h2>Battery &amp; power</h2><span class="offline-note">Bluetooth offline</span></div>
     <div class="card readout">
       <div class="r"><span>Battery live</span><span id="pBatt">&mdash;</span></div>
       <div class="r"><span>Battery average</span><span id="pBattAvg">&mdash;</span></div>
@@ -655,8 +444,6 @@ body.has-savebar main{padding-bottom:84px}
     </div>
     <p class="hint" id="battHint" style="margin:10px 0 0;color:var(--bad)"></p>
     <p class="hint" id="psuHint" style="margin:10px 0 0;color:var(--live)"></p>
-    <div style="display:none">
-    </div>
   </div>
   <div class="group">
     <div class="group-hd"><h2>System</h2></div>
@@ -674,11 +461,12 @@ body.has-savebar main{padding-bottom:84px}
     <div class="group-hd"><h2>Diagnostics</h2></div>
     <div class="card readout">
       <div class="r"><span>DSP load</span><span id="pCpu">&mdash;</span></div>
-      <div class="r"><span>Audio dropouts</span><span id="pUnder">&mdash;</span></div>
+      <div class="r"><span>Sound board dropouts</span><span id="pUnder">&mdash;</span></div>
+      <div class="r"><span>Bluetooth gaps</span><span id="pGaps">&mdash;</span></div>
       <div class="r"><span>BT board restarts</span><span id="pBtReb">&mdash;</span></div>
-      <div class="r"><span>DSP restarts</span><span id="pS3Reb">&mdash;</span></div>
-      <div class="r"><span>BLE notify rejected</span><span id="pBleFail">&mdash;</span></div>
-      <div class="r"><span>BLE messages dropped</span><span id="pBleDrop">&mdash;</span></div>
+      <div class="r"><span>Sound board restarts</span><span id="pS3Reb">&mdash;</span></div>
+      <div class="r"><span>App messages refused</span><span id="pBleFail">&mdash;</span></div>
+      <div class="r"><span>App messages dropped</span><span id="pBleDrop">&mdash;</span></div>
     </div>
     <p class="hint" id="cpuHint" style="margin:12px 0 0"></p>
   </div>
@@ -853,22 +641,6 @@ body.has-savebar main{padding-bottom:84px}
         <div class="ctl-hd"><label for="lBassKick">Bass Pulse colour change</label><span class="val" id="lBassKickVal">0.62</span></div>
         <input type="range" id="lBassKick" min="0.3" max="0.95" step="0.01" value="0.62"><p class="setting-help">How big a kick has to be to switch Bass Pulse to a new colour or colour combination. Lower changes colour more often; higher saves it for the biggest hits.</p><div class="state"></div><div class="ctl-msg" id="msg-lBassKick"></div>
       </div>
-      <div class="ctl" id="ctl-lSpecSens">
-        <div class="ctl-hd"><label for="lSpecSens">Spectrum sensitivity</label><span class="val" id="lSpecSensVal">1.40</span></div>
-        <input type="range" id="lSpecSens" min="0.5" max="4" step="0.05" value="1.4"><p class="setting-help">How quickly the front row turns from green through yellow to red. Higher reacts to quieter sound.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecSens"></div>
-      </div>
-      <div class="ctl" id="ctl-lSpecTreb">
-        <div class="ctl-hd"><label for="lSpecTreb">Spectrum treble lift</label><span class="val" id="lSpecTrebVal">0.80</span></div>
-        <input type="range" id="lSpecTreb" min="0" max="2" step="0.05" value="0.8"><p class="setting-help">Boosts the upper four bands so treble shows up next to bass. At 0.80 the top band is lifted 1.8x; 0 shows the raw balance.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecTreb"></div>
-      </div>
-      <div class="ctl" id="ctl-lSpecPeak">
-        <div class="ctl-hd"><label for="lSpecPeak">Spectrum back flash</label><span class="val" id="lSpecPeakVal">0.35</span></div>
-        <input type="range" id="lSpecPeak" min="0" max="1" step="0.05" value="0.35"><p class="setting-help">Brightness of the back flash on big peaks. 0 turns it off.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecPeak"></div>
-      </div>
-      <div class="ctl" id="ctl-lSpecFloor">
-        <div class="ctl-hd"><label for="lSpecFloor">Spectrum noise floor</label><span class="val" id="lSpecFloorVal">0.12</span></div>
-        <input type="range" id="lSpecFloor" min="0" max="0.5" step="0.01" value="0.12"><p class="setting-help">Bands quieter than this go dark, so the front row switches off when the music gets quiet. Raise it if quiet passages still light up; 0 keeps every band lit.</p><div class="state"></div><div class="ctl-msg" id="msg-lSpecFloor"></div>
-      </div>
       <div class="ctl" id="ctl-lSparkTrig">
         <div class="ctl-hd"><label for="lSparkTrig">Sparkle bass burst trigger</label><span class="val" id="lSparkTrigVal">0.58</span></div>
         <input type="range" id="lSparkTrig" min="0.2" max="0.95" step="0.01" value="0.58"><p class="setting-help">Bass level needed to throw the small extra sparkle cluster.</p><div class="state"></div><div class="ctl-msg" id="msg-lSparkTrig"></div>
@@ -882,7 +654,7 @@ body.has-savebar main{padding-bottom:84px}
       <div class="ctl" id="ctl-lIdleBr">
         <div class="ctl-hd"><label for="lIdleBr">Idle brightness</label><span class="val" id="lIdleBrVal">35%</span></div>
         <input type="range" id="lIdleBr" min="0.05" max="1" step="0.05" value="0.35" aria-describedby="help-lIdleBr">
-        <p class="setting-help" id="help-lIdleBr">Peak brightness of the calm idle behaviour while nothing is playing, as a percentage of full brightness. Colour Flow, Comet and Sparkle keep moving at reduced intensity; Bass Pulse, Strobe and Spectrum go dark.</p>
+        <p class="setting-help" id="help-lIdleBr">Peak brightness of the calm idle behaviour while nothing is playing, as a percentage of full brightness. Colour Flow, Comet and Sparkle keep moving at reduced intensity; Bass Pulse and Strobe go dark.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-lIdleBr"></div>
       </div>
     </div>
@@ -900,12 +672,12 @@ body.has-savebar main{padding-bottom:84px}
     <p class="hint">Voltages, not percentages &mdash; a flat LiFePO4 curve makes
       percentage an interpretation, while volts are a measurement. The labels
       are roughly where each sits on the curve. Warnings play even when the
-      speaker is muted and use the averaged voltage shown on the main page.</p>
+      speaker is muted and use the averaged voltage shown above.</p>
     <div class="card">
       <div class="ctl" id="ctl-pwAvgSec">
         <div class="ctl-hd"><label for="pwAvgSec">Voltage averaging window</label><span class="val" id="pwAvgSecVal">5 min</span></div>
         <input type="range" id="pwAvgSec" min="10" max="600" step="10" value="300" aria-describedby="help-pwAvgSec">
-        <div class="state"></div><p class="setting-help" id="help-pwAvgSec">Battery percentage and warning chimes use this rolling average to ignore music-related sag. Live voltage is still shown separately, and the emergency mute still watches live voltage.</p><div class="ctl-msg" id="msg-pwAvgSec"></div>
+        <div class="state"></div><p class="setting-help" id="help-pwAvgSec">The warning chimes use this rolling average, so a loud passage doesn’t set them off. The mute still watches the live voltage.</p><div class="ctl-msg" id="msg-pwAvgSec"></div>
       </div>
       <div class="ctl" id="ctl-pwV25">
         <div class="ctl-hd"><label for="pwV25">First warning &middot; ~25%</label><span class="val" id="pwV25Val">12.95 V</span></div>
@@ -935,8 +707,23 @@ body.has-savebar main{padding-bottom:84px}
         <p class="setting-help" id="help-pwUnmute">Must be at least 0.15 V above the cutoff to prevent rapid on/off switching.</p><div class="ctl-msg" id="msg-pwUnmute"></div>
       </div>
     </div>
+    <p class="hint" id="pwWarnHint" style="color:var(--bad)"></p>
+    <div class="row" style="margin-top:12px">
+      <button data-cmd="pwGet">Reload</button>
+      <button data-cmd="pwReset">Reset all battery settings</button>
+    </div>
+    <div class="ctl" id="ctl-pwGet"><div class="state"></div><div class="ctl-msg" id="msg-pwGet"></div></div>
+    <div class="ctl" id="ctl-pwReset"><div class="state"></div><div class="ctl-msg" id="msg-pwReset"></div></div>
+    <div class="ctl" id="ctl-pwSave"><div class="state"></div>
+      <div class="ctl-msg" id="msg-pwSave"></div></div>
+  </div>
+
+  <!-- Also on the BT board. Separate from the warnings: this only decides what
+       the battery percentage says. -->
+  <div class="group" data-board="bt">
+    <div class="group-hd"><h2>Battery percentage</h2><span class="offline-note">Bluetooth board offline</span></div>
     <div class="card" id="socCard">
-      <div class="ctl-hd"><label>Percentage curve</label><span class="val" id="socNow">--</span></div>
+      <div class="ctl-hd"><label>Voltage curve</label><span class="val" id="socNow">--</span></div>
       <p class="setting-help">The resting voltage your pack reads at each percentage. The battery percentage is read off this curve, with straight lines between points, using the averaged voltage. Set the points from a few measured rest voltages for your pack.</p>
       <div class="soc-grid loading" id="socTune" role="group" aria-label="Percentage averaging">
         <div class="soc-cell"><label for="pwPctSec">Average</label><input type="number" id="pwPctSec" min="10" max="600" step="10" inputmode="numeric" aria-label="Percentage averaging time in seconds"><span>s</span></div>
@@ -960,31 +747,6 @@ body.has-savebar main{padding-bottom:84px}
       <div class="ctl" id="ctl-pwSagReset"><div class="state"></div><div class="ctl-msg" id="msg-pwSagReset"></div></div>
       <div class="row" style="margin-top:10px"><button type="button" data-cmd="pwSocReset">Reset curve</button></div>
       <div class="ctl" id="ctl-pwSocReset"><div class="state"></div><div class="ctl-msg" id="msg-pwSocReset"></div></div>
-    </div>
-    <p class="hint" id="pwWarnHint" style="color:var(--bad)"></p>
-    <div class="row" style="margin-top:12px">
-      <button data-cmd="pwGet">Load current</button>
-      <button data-cmd="pwReset">Defaults</button>
-    </div>
-    <div class="ctl" id="ctl-pwGet"><div class="state"></div><div class="ctl-msg" id="msg-pwGet"></div></div>
-    <div class="ctl" id="ctl-pwReset"><div class="state"></div><div class="ctl-msg" id="msg-pwReset"></div></div>
-    <div class="ctl" id="ctl-pwSave"><div class="state"></div>
-      <div class="ctl-msg" id="msg-pwSave"></div></div>
-  </div>
-
-  <!-- Retired (4.0): the loudness contour did nothing to the sound. Kept as an
-       empty, hidden group only because layout.js places the Sound groups by
-       position. -->
-  <div class="group" data-board="s3">
-    <div class="group-hd"><h2>Loudness contour</h2></div>
-  </div>
-
-  <div class="group" data-board="s3">
-    <div class="group-hd"><h2>Limiter</h2><span class="offline-note">DSP offline</span></div>
-    <div class="card">
-    </div>
-    <div class="row" style="margin-top:12px">
-      <button data-cmd="tReset">Reset all DSP tuning</button>
     </div>
   </div>
 </section>
@@ -1016,21 +778,18 @@ body.has-savebar main{padding-bottom:84px}
 const SVC  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const CTRL = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const STAT = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-// Ordinary commands answer in tens of milliseconds. Save and reset are
-// different: the LED board holds its ack until the S3 confirms its own
-// flash write, and gives up at 1500ms. This timeout MUST be longer than
-// that plus transmission, or every successful save reports "no reply"
-// moments before the real answer lands.
+const FWCH = '6e400005-b5a3-f393-e0a9-e50e24dcca9e';   // firmware data (LED 4.3+, fwupdate.js)
+// Ordinary commands answer in tens of milliseconds.
 const ACK_TIMEOUT = 1200;
-// The LED board now waits up to 5 s for the S3's save reply, so this must be
-// comfortably longer than that.
+// Saves write to flash, and the LED board waits up to 5 s for the S3's answer,
+// so this must be comfortably longer than that.
 const ACK_TIMEOUT_SLOW = 8000;
-const SLOW_CMDS = ['cSave','save','reset','tSave','tReset','ltSave','ltReset','pwSave','pwReset'];
+const SLOW_CMDS = ['cSave','save','reset','tSave','ltSave','ltReset','pwSave','pwReset','fwbegin','fwend'];
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
 
-let device=null, ctrlChar=null, statChar=null;
+let device=null, ctrlChar=null, statChar=null, fwChar=null;
 let seq=0;
 const pending = new Map();
 let state = {};
@@ -1074,6 +833,13 @@ async function drainQueue(){
   txBusy = true;
   while (txQueue.length) {
     const item = txQueue.shift();
+    // Firmware data (fwupdate.js) rides the same queue, so it never overlaps
+    // a command write - Android drops overlapping GATT operations.
+    if (item.raw) {
+      try { if (!item.char) throw new Error('Not connected.'); await item.char.writeValueWithResponse(item.raw); item.done(); }
+      catch(e) { item.fail(e); }
+      continue;
+    }
     if (!ctrlChar) { failPending(item, 'Not connected.'); continue; }
     try {
       // writeValueWithResponse, not ...WithoutResponse: it's acknowledged at
@@ -1087,6 +853,12 @@ async function drainQueue(){
     }
   }
   txBusy = false;
+}
+
+// Queue a raw write (firmware data) behind any pending commands. Resolves
+// when the speaker has accepted it.
+function writeRaw(char, bytes){
+  return new Promise((done, fail) => { txQueue.push({raw:bytes, char, done, fail}); drainQueue(); });
 }
 
 function failPending(item, msg){
@@ -1126,14 +898,8 @@ function setCtl(id, s, msg){
 
 /* ---------- receiving ----------
    A BLE notification can only carry a limited number of bytes per event
-   (the negotiated ATT MTU), so a single characteristicvaluechanged firing
-   is not guaranteed to contain one complete JSON message - a big payload
-   (ledlist/ledcolors are the largest fields) can arrive split across
-   several events. Previously each event was parsed on its own, so a split
-   message failed JSON.parse and was dropped silently: the exact
-   "presets/colours sometimes missing until reconnecting" symptom, since
-   Demo mode hands the UI a complete object directly and never hits this
-   path. Buffer chunks and only consume the buffer once it parses. */
+   (the negotiated ATT MTU), so one message can arrive split across several
+   events. Buffer the pieces and split on the newline that ends each message. */
 let rxBuf = '';
 function onState(chunk){
   rxBuf += chunk;
@@ -1231,9 +997,10 @@ function resolveAck(a){
     // The firmware now returns detail on partial failures - a save where the
     // lights persisted but the DSP was offline says so rather than claiming
     // success or a blank rejection.
-    const detail = (a.v && /led:|s3:/.test(a.v))
-      ? a.v.replace('led:', 'lights ').replace(',s3:', ', DSP ')
-      : 'Rejected.';
+    const word = {ok:'saved', fail:'failed', noreply:'didn\u2019t answer', offline:'is offline'};
+    const parts = /^led:(\w+),dsp:(\w+)$/.exec(a.v || '');
+    const detail = parts ? 'Lights ' + (word[parts[1]] || parts[1]) + ', sound board ' + (word[parts[2]] || parts[2]) + '.'
+      : a.v === 'busy' ? 'Still finishing the last save. Try again in a moment.' : 'Rejected.';
     const batteryDetail = sagPoint ? 'Rejected: enter a voltage between 0 and 3 V.'
       : socPoint ? 'Rejected: enter a voltage between 10 and 14.6 V.'
       : batterySetting ? 'Rejected: keep first > second > final, cutoff at or below final, and resume at least 0.15 V above cutoff.'
@@ -1256,7 +1023,6 @@ function snapTo(key, v){
     }
     refreshCapEditor(); return;
   }
-  if (key === 'pwSaver' || key === 'pwSaverPct'){ const n = Number(v); if (Number.isFinite(n)) state[key] = n; render(); return; }
   if (key === 'pwPctSec' || key === 'pwLed'){ state[key] = Number(v); refreshSocEditor(); return; }
   const sgm = /^pwG(\d)$/.exec(key);
   if (sgm){
@@ -1274,48 +1040,17 @@ function snapTo(key, v){
     if (Array.isArray(a)) a[+eqm[2]] = Number(v);
     render(); return;
   }
-  const map = {ledbright:'bright', vol:'vol',
-               vol12:'vol12', vol24:'vol24', hpf:'hpf', lim:'lim'};
-  const el = ['pwAvgSec','pwV25','pwV10','pwV0','pwMute','pwUnmute'].includes(key) ? $(key) : map[key] && $(map[key]);
-  if (el){ el.value = v; el.dispatchEvent(new Event('render')); }
+  if (key === 'lights'){ state.lights = String(v) === '1'; render(); return; }
+  if (['vol','vol12','vol24','hpf','lim','sfxvol'].includes(key)) state[key] = Number(v);
+  // Every other slider has the same id as its key.
+  const el = $(key);
+  if (el && el.type === 'range' && key !== 'startvol'){ el.value = v; el.dispatchEvent(new Event('render')); }
   render();
 }
 
-/* ---------- hero ---------- */
-const HEX = {red:'#e2574c',orange:'#f0a63d',gold:'#f0b429',green:'#3ddc84',
-             cyan:'#3dd0dc',blue:'#4a8ef0',purple:'#a765e0',magenta:'#e05ca7'};
-const NICE = {basspulse:'Bass Pulse', colourflow:'Colour Flow', vumeter:'Spectrum', strobe:'Strobe', sparkle:'Sparkle'};
+/* ---------- effect names ---------- */
+const NICE = {basspulse:'Bass Pulse', colourflow:'Colour Flow', strobe:'Strobe', sparkle:'Sparkle', off:'Lights off'};
 const label = n => NICE[n] || (n ? n.charAt(0).toUpperCase()+n.slice(1) : '\u2014');
-const SUBTITLE = {
-  off:         () => 'Lights are off',
-  colourflow:  () => 'Steady colour flow with white music glints',
-  vumeter:     () => 'Bass to treble across the front; the back flashes the colour of big peaks',
-  strobe:      () => 'Full-brightness club strobe with bass impact doubles',
-  basspulse:   () => 'Punchy bass pulses; big kicks change to a random colour or colour combination',
-  comet:       () => 'A smooth trail follows the LED route; bass stretches and flares it',
-  sparkle:     () => 'Mostly-dark isolated sparkles with music-reactive bursts'
-};
-
-function updateHero(){
-  const conn = !!device;
-  const fx = state.ledpname;
-  if (!conn || !fx){
-    $('heroCanvas').dataset.fx = 'off';
-    $('heroBadge').textContent = 'Offline';
-    $('heroTitle').textContent = 'Not connected';
-    $('heroSub').textContent = 'Connect to your speaker to begin';
-    return;
-  }
-  const cname = 'gold';
-  document.documentElement.style.setProperty('--led', HEX[cname]);
-  $('heroCanvas').dataset.fx = fx;
-  // The S3 already sends clip - showing it where you're looking anyway beats
-  // burying it in a tab you'd have to go find.
-  $('heroBadge').textContent = state.clip ? 'Limiting' : 'Live';
-  $('heroBadge').parentElement.classList.toggle('warn', !!state.clip);
-  $('heroTitle').textContent = label(fx);
-  $('heroSub').textContent = (SUBTITLE[fx] || (c => label(c)))(cname);
-}
 
 /* ---------- rendering ---------- */
 function render(){
@@ -1327,7 +1062,6 @@ function render(){
   chip('chipLed', conn, 'lights');
 
   document.querySelectorAll('[data-board=bt]').forEach(g => g.classList.toggle('offline', conn && !btUp));
-  refreshSaver();
   document.querySelectorAll('[data-board=s3]').forEach(g => g.classList.toggle('offline', conn && !s3Up));
 
   // While charging the BT board sends an estimate (see charge.ino), shown
@@ -1396,11 +1130,12 @@ function render(){
   else { pill.className = 'saved-pill clean'; pill.textContent = 'Saved'; }
   document.querySelector('.island button[data-v=sound]')
     ?.classList.toggle('pending', anyDirty);
-  // Lights live on the Panel tab, so mark that one when they're what changed.
-
 
   syncStartVol();
-  syncSlider('sfxvol', state.sfxvol);
+  // Not while a change is on its way to the speaker: it would jump back.
+  ['sfxvol','hpf','lim','vol12','vol24'].forEach(k => {
+    if (![...pending.values()].some(p => p.key === k)) syncSlider(k, state[k]);
+  });
   syncEqTabToActive();
   refreshEqEditor();
   refreshSocEditor();
@@ -1415,11 +1150,14 @@ function render(){
   $('pS3Reb').textContent = state.s3Reboots !== undefined ? state.s3Reboots : '\u2014';
 
   const hint = $('cpuHint');
-  if (state.cpu === undefined) hint.textContent = '';
-  else if (state.cpu < 35) hint.textContent = 'Comfortable DSP headroom.';
-  else if (state.cpu < 60) hint.textContent = 'Normal DSP load.';
-  else if (state.cpu < 85) hint.textContent = 'Tight. Optimise before adding anything.';
-  else hint.textContent = 'Over budget \u2014 dropouts likely.';
+  // The speaker runs at 44.1 kHz and doesn't convert: another rate plays at
+  // the wrong speed and pitch.
+  const badRate = state.btHz > 0 && state.btHz !== 44100;
+  hint.textContent = badRate ? 'The phone is sending ' + state.btHz/1000 + ' kHz audio, so music plays at the wrong speed. Set its Bluetooth audio to SBC, 44.1 kHz (Android: Developer options).'
+    : state.btGaps ? 'Bluetooth gaps mean the music arrived late: a weak signal, not the wiring.'
+    : state.cpu >= 85 ? 'The sound board is overloaded: dropouts likely.' : '';
+  $('pGaps').textContent = state.btGaps !== undefined ? state.btGaps : '\u2014';
+  $('pGaps').style.color = state.btGaps ? 'var(--live)' : '';
 
   // Colour the restart counts only when non-zero, so they read as normal
   // rather than alarming when nothing has gone wrong.
@@ -1433,10 +1171,14 @@ function render(){
     document.querySelectorAll('#fxShelf button').forEach(b =>
       b.classList.toggle('on', +b.dataset.i === state.ledpreset));
 
-  if (state.ledbright !== undefined && document.activeElement !== $('bright')){
-    $('bright').value = state.ledbright; $('brightVal').textContent = state.ledbright;
-  }
-  updateHero();
+  // Lights on/off (LED board). Every switch showing it follows the speaker.
+  document.querySelectorAll('[data-lights-switch]').forEach(sw => {
+    sw.disabled = !conn;
+    if (state.lights !== undefined) sw.checked = state.lights !== false;
+  });
+  if (state.ledbright !== undefined)
+    $('lightsAuto').textContent = 'Brightness is automatic: ' +
+      (state.ledbright >= 255 ? 'on mains, 100%.' : 'on battery, 50%.');
 }
 function chip(id, up, text){
   const e = $(id); e.className = 'chip ' + (up ? 'up' : 'down');
@@ -1450,21 +1192,17 @@ function fmtUp(s){ s|=0; const h=s/3600|0, m=(s%3600)/60|0;
    Names come from the board, never hardcoded. Anything without designed art
    gets a stable colour derived from its own name, so a preset added in
    presets.ino appears here looking deliberate rather than broken. */
-const ART = {off:'a-off',colourflow:'a-colourflow',vumeter:'a-vumeter',
-             strobe:'a-strobe',basspulse:'a-basspulse',comet:'a-comet',sparkle:'a-sparkle'};
-function fallbackArt(name){
-  let h = 0; for (const c of name) h = (h*31 + c.charCodeAt(0)) % 360;
-  return 'background:radial-gradient(circle at 50% 55%,hsl('+h+',72%,52%),hsl('+h+',70%,14%) 76%)';
-}
+// Effect previews: a still-life of the speaker's front LED row (14 dots)
+// with the glow it throws on the floor, animated per effect in gold.css.
+const FX_DOTS = '<div class="fxp-wash"></div><div class="fxp-strip">' +
+  Array.from({length:14}, (_, k) => '<i style="--k:'+k+'"></i>').join('') + '</div>';
 let fxNames = [];
 function buildFxShelf(names){
   if (JSON.stringify(names) === JSON.stringify(fxNames)) return;
   fxNames = names;
   const g = $('fxShelf'); g.innerHTML = '';
   names.forEach((n,i) => {
-    const cls = ART[n];
-    const art = cls ? '<div class="art '+cls+'"></div>'
-                    : '<div class="art" style="'+fallbackArt(n)+'"></div>';
+    const art = '<div class="art fxp" data-fx="'+n+'">'+FX_DOTS+'</div>';
     const b = document.createElement('button');
     b.dataset.i = i;
     b.setAttribute('aria-label', label(n));
@@ -1509,31 +1247,19 @@ function bindSlider(id, ctlId, key, fmt){
     send(typeof key==='function' ? key() : key, el.value, ctlId, el.value, true));
   paint();
 }
-// ---- battery saver (BT board) ----
-// state.sv from the BT heartbeat: 0 off, 1 on (switch), 2 on (battery low),
-// 3 switched on but on the PSU. Switch and threshold come from pwGet.
-function saverPending(k){ return [...pending.values()].some(p => p.key === k); }
-function refreshSaver(){
-  const SAVER_TEXT = {0:'Off', 1:'On', 2:'On \u00b7 battery low', 3:'Waiting \u00b7 on PSU'};
-  const sv = Number(state.sv);
-  $('saverState').textContent = SAVER_TEXT[sv] || '--';
-  $('saverGroup').classList.toggle('saver-on', sv === 1 || sv === 2);
-  if (state.pwSaver !== undefined && !saverPending('pwSaver')) $('pwSaver').checked = !!Number(state.pwSaver);
-  if (state.pwSaverPct !== undefined && !saverPending('pwSaverPct'))
-    document.querySelectorAll('#saverPctSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === Number(state.pwSaverPct)));
-}
-$('pwSaver').addEventListener('change', e => {
-  state.pwSaver = e.target.checked ? 1 : 0;
-  send('pwSaver', String(state.pwSaver), 'pwSaver', state.pwSaver);
-});
-document.querySelectorAll('#saverPctSeg button').forEach(b => b.addEventListener('click', () => {
-  state.pwSaverPct = +b.dataset.v;
-  document.querySelectorAll('#saverPctSeg button').forEach(x => x.classList.toggle('on', x === b));
-  send('pwSaverPct', b.dataset.v, 'pwSaverPct', +b.dataset.v);
-}));
-
 bindSlider('vol','vol','vol');
-bindSlider('sfxvol','sfxvol','sfxvol', v => Math.round(+v)+'%'); bindSlider('bright','ledbright','ledbright');
+bindSlider('sfxvol','sfxvol','sfxvol', v => Math.round(+v)+'%');
+// Lights on/off: any switch marked data-lights-switch (Lights page, and the
+// quick one on Control) sends the same command; the ack snaps them all.
+function bindLightsSwitch(el){
+  el.dataset.lightsSwitch = '';
+  el.addEventListener('change', () => {
+    state.lights = el.checked;
+    send('lights', el.checked ? '1' : '0', 'lights', el.checked ? 1 : 0);
+    render();
+  });
+}
+bindLightsSwitch($('lightsOn'));
 bindSlider('vol12','vol12','vol12'); bindSlider('vol24','vol24','vol24');
 // Startup volume is stored on the speaker's 0-115 scale but shown as a
 // percentage of the battery limit (the speaker always starts as if on
@@ -1880,16 +1606,12 @@ bindSlider('lBassRel','lBassRel','lBassRel', f2);
 bindSlider('lBassFloor','lBassFloor','lBassFloor', v => Math.round(+v));
 bindSlider('lBassKick','lBassKick','lBassKick', v => (+v).toFixed(2));
 bindSlider('lSparkTrig','lSparkTrig','lSparkTrig', f2);
-bindSlider('lSpecSens','lSpecSens','lSpecSens', f2);
-bindSlider('lSpecTreb','lSpecTreb','lSpecTreb', f2);
-bindSlider('lSpecPeak','lSpecPeak','lSpecPeak', f2);
-bindSlider('lSpecFloor','lSpecFloor','lSpecFloor', f2);
 
 // Tuning arrives as its own message rather than in the heartbeat - sixteen
 // values that only change while someone is actively tuning don't belong in
 // a once-a-second broadcast.
 const TUNE_KEYS = ['pwAvgSec','pwV25','pwV10','pwV0','pwMute','pwUnmute','tSpecBass','tSpecMid','tSpecTreb','tSpecFloor','tSpecRel','tSpecBassHz','tPulseLo','tPulseHi',
-  'lEnvAtk','lEnvRel','lSparkle','lFade','lIdleMs','lIdleBr','lFlowBr','lFlowTrig','lFlowGlint','lStrHzLo','lStrHzHi','lStrTrig','lStrPulse','lStrGap','lCometMs','lCometTail','lCometBass','lBassGate','lBassRel','lBassFloor','lBassKick','lSparkTrig','lSpecSens','lSpecTreb','lSpecPeak','lSpecFloor'];
+  'lEnvAtk','lEnvRel','lSparkle','lFade','lIdleMs','lIdleBr','lFlowBr','lFlowTrig','lFlowGlint','lStrHzLo','lStrHzHi','lStrTrig','lStrPulse','lStrGap','lCometMs','lCometTail','lCometBass','lBassGate','lBassRel','lBassFloor','lBassKick','lSparkTrig'];
 function applyTuning(s){
   TUNE_KEYS.forEach(k => { if (s[k] !== undefined) syncSlider(k, s[k]); });
 }
@@ -1899,7 +1621,11 @@ bindSlider('lim','lim','lim', v => (+v).toFixed(1)+' dB');
 document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => {
   const c = b.dataset.cmd;
   if (['play','next','prev'].includes(c)) { sendTransport(c); return; }
-  const ctl = ['save','reset','tSave','tReset','ltSave','ltGet','tGet','pwGet','pwSave','pwReset','pwSocReset','pwSagReset'].includes(c) ? c : 'transport';
+  const ctl = ['save','reset','tSave','ltSave','ltGet','tGet','pwGet','pwSave','pwReset','pwSocReset','pwSagReset'].includes(c) ? c : 'transport';
+  // These throw tuning away for good, so ask first.
+  const ask = {reset:'Reset sound, lights and panel locks to factory defaults? Your EQ and tuning are erased. Volume limits stay.',
+               pwReset:'Reset ALL battery settings to defaults? The percentage and sag curves are erased too.'}[c];
+  if (ask && !confirm(ask)) return;
   send(c, '1', ctl, '1');
 }));
 document.querySelectorAll('#bassSeg button').forEach(b => b.addEventListener('click', () => {
@@ -2020,9 +1746,7 @@ document.addEventListener('keydown', e => {
   else if (e.code === 'ArrowUp' || e.code === 'ArrowDown'){
     e.preventDefault();
     const el = $('vol');
-    el.value = Math.max(0, Math.min(100, +el.value + (e.code === 'ArrowUp' ? 3 : -3)));
-    el.dispatchEvent(new Event('render'));
-    send('vol', el.value, 'vol', el.value);
+    setDial(+el.value + (e.code === 'ArrowUp' ? 3 : -3), true);   // held to the limit in force (gold.js)
   }
 });
 
@@ -2043,6 +1767,8 @@ $('connectBtn').addEventListener('click', async () => {
     const s = await srv.getPrimaryService(SVC);
     ctrlChar = await s.getCharacteristic(CTRL);
     statChar = await s.getCharacteristic(STAT);
+    // Only on LED firmware 4.3 and later; without it, app updates are hidden.
+    fwChar = await s.getCharacteristic(FWCH).catch(() => null);
     await statChar.startNotifications();
     statChar.addEventListener('characteristicvaluechanged',
       e => onState(dec.decode(e.target.value)));
@@ -2071,18 +1797,16 @@ $('connectBtn').addEventListener('click', async () => {
   }
 });
 function onDrop(){
-  device=null; ctrlChar=null; statChar=null; state={}; rxBuf='';
+  device=null; ctrlChar=null; statChar=null; fwChar=null; state={}; rxBuf='';
   // Clear the built-grid caches too. Without this, tiles from the previous
   // session stay in the DOM and buildFxShelf's early-return sees a matching
   // name list and skips rebuilding - so a stale grid can outlive the
   // connection it came from and look like live data.
   fxNames = [];
   lastUptime = null;
-  txQueue.length = 0;   // nothing queued survives a disconnect
+  txQueue.splice(0).forEach(i => { if (i.raw) i.fail(new Error('Disconnected.')); });   // nothing queued survives a disconnect
   $('connectBtn').textContent='Connect'; render();
 }
-
-/* Demo mode removed: the app now always reflects real LarbyBox state. */
 
 /* ---------- PWA ----------
    The service worker only makes the app LAUNCH offline. Control itself is
@@ -2103,5 +1827,7 @@ render();
 <script src="layout.js"></script>
 <script src="panel.js"></script>
 <script src="curves.js"></script>
+<script src="calib.js"></script>
+<script src="fwupdate.js"></script>
 </body>
 </html>

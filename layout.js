@@ -1,7 +1,8 @@
-/* Layout v2.9: move existing controls without replacing their bound elements. */
+/* Layout 4.2: four sections - Control, Sound, Lights, Power. Moves existing
+   controls without replacing their bound elements. */
 (() => {
  const main=document.querySelector('main'), sound=$('v-sound'), advanced=$('v-adv');
- const lights=document.createElement('section'); lights.id='v-lights'; lights.className='view'; lights.dataset.title='Lighting'; main.append(lights);
+ const lights=document.createElement('section'); lights.id='v-lights'; lights.className='view'; lights.dataset.title='Lights'; main.append(lights);
  const groups=[...advanced.querySelectorAll(':scope > .group')];
  const findGroup=title=>groups.find(g=>g.querySelector('h2')?.textContent===title);
  function category(title, nodes, board){
@@ -33,10 +34,7 @@
  statusStore.append(oldSave,tuneStatus,ledStatus,$('savedPill'));main.append(statusStore);
  saving.remove();
  // Tone (the EQ) stays an open group, not a dropdown; curves.js puts it at the very top.
- const soundCategories=[...sound.querySelectorAll(':scope > .group')].filter(g=>g.querySelector('h2')?.textContent!=='Tone').map(fold);
- for(const title of ['Loudness contour','Limiter']){
-  const group=findGroup(title);sound.append(group);soundCategories.push(fold(group));
- }
+ [...sound.querySelectorAll(':scope > .group')].filter(g=>g.querySelector('h2')?.textContent!=='Tone').map(fold);
  const battery=findGroup('Battery warnings');$('v-power').append(battery);fold(battery);
  function take(ids){return ids.map(id=>{const el=$('ctl-'+id);if(!el)throw new Error('Missing setting '+id);return el;});}
  // Settings that affect EVERY effect sit in one always-visible group at the
@@ -63,12 +61,17 @@
  const lightCategories=[
   category('Bass Pulse',[pulseRange,...take(['lBassGate','lBassRel','lBassFloor','lBassKick'])]),
   category('Colour Flow',take(['lFlowBr','lFlowTrig','lFlowGlint'])),
-  category('Spectrum', [Object.assign(document.createElement('p'),{className:'hint',textContent:'Seven frequency bands across the front at full brightness (quiet bands go dark), bass on the left to treble on the right; each band\'s colour shows its level, green → yellow → red. When a band jumps well above its recent level, the back gives a soft flash of that band\'s colour: red for bass through to blue and white for treble.'}),...take(['lSpecSens','lSpecFloor','lSpecTreb','lSpecPeak'])]),
   category('Strobe',take(['lStrHzLo','lStrHzHi','lStrTrig','lStrPulse','lStrGap'])),
   category('Comet',take(['lCometMs','lCometTail','lCometBass'])),
   category('Sparkle',take(['lSparkle','lFade','lSparkTrig']))
  ];
- lights.append(globalLights,...lightCategories);
+ // Inside an effect's own group its name in front of every label is noise.
+ for(const d of lightCategories){const name=d.querySelector('summary').textContent+' ';
+  d.querySelectorAll('.ctl-hd label').forEach(l=>{if(l.textContent.startsWith(name)){const t=l.textContent.slice(name.length);l.textContent=t[0].toUpperCase()+t.slice(1);}});}
+ // The effect picker and on/off switch are on Control (like the lights knob
+ // on the speaker); this page is the tuning behind them.
+ const lightsHint=Object.assign(document.createElement('p'),{className:'hint lights-hint',textContent:'Pick the effect and switch the lights on or off on Control. Brightness is automatic: 50% on battery, 100% on mains.'});
+ lights.append(lightsHint,globalLights,...lightCategories);
  // Preserve any future, unclassified advanced groups under Settings.
  for(const group of [...advanced.querySelectorAll(':scope > .group')]){
   if([tuning,response,behaviour].includes(group))continue;
@@ -78,7 +81,7 @@
  // ---- Save: one floating bar above the nav island (4.0) ----
  // Hidden while everything is saved; slides up when something isn't, on
  // every page, and doubles as the unsaved-changes banner. Settings that
- // save themselves (volume limits, battery saver, brightness, volume) never
+ // save themselves (volume limits, lights on/off, volume) never
  // bring it up.
  let saveResults=null, saveShownUntil=0;
  // Order matters. ltSave writes ~25 values to the LED board's flash, and
@@ -158,23 +161,33 @@
  // Disconnect here refers to the app's BLE control connection, not audio pairing.
  const connection=document.createElement('div');connection.className='group home-connection';
  connection.innerHTML='<div class="group-hd"><h2>Connection</h2></div><button class="pair" id="disconnectControl">Disconnect Bluetooth control</button><p class="hint">Disconnect this app from LarbyBox. Music playback stays connected.</p>';
- home.append(connection);
+ $('v-power').append(connection);
  $('disconnectControl').addEventListener('click',()=>{if(device?.gatt?.connected)device.gatt.disconnect();});
- // Independent columns remove empty grid rows. On phones, preserve DOM order.
- const desktop=matchMedia('(min-width: 761px)');
- function soundShown(){return soundCategories.filter(g=>g&&!g.hidden&&!/Loudness contour|Limiter/.test(g.querySelector('summary')?.textContent||''));}
- const layouts=[{view:home,items:[audio,effects,bass,connection],columns:[[audio,bass],[effects,connection]]},
-  // Columns from whatever Sound groups exist, alternating. Fixed indices
-  // broke (and printed "undefinedundefined") once retired groups went away.
-  {view:sound,items:soundCategories,columns:[soundShown().filter((_,i)=>i%2===0),soundShown().filter((_,i)=>i%2===1)]},
-  // The All effects group is in items but in no column, so on desktop it
-  // stays full width above the two columns of per-effect groups.
-  {view:lights,items:[globalLights,...lightCategories],columns:[lightCategories.filter((_,i)=>i%2===0),lightCategories.filter((_,i)=>i%2===1)]}];
- function arrange(){for(const l of layouts){
-  l.items.forEach(item=>l.view.append(item));
-  l.view.querySelectorAll(':scope > .layout-columns').forEach(el=>el.remove());
-  if(desktop.matches){const row=document.createElement('div');row.className='layout-columns';
-   l.columns.forEach(items=>{const column=document.createElement('div');column.className='layout-column';column.append(...items);row.append(column);});l.view.append(row);}
- }}
- desktop.addEventListener('change',arrange);arrange();render();
+ // ---- Control page = the speaker's panel as a remote (4.2) ----
+ // Volume knob + media + Bluetooth (one card), bass button,
+ // lights knob (effect previews + on/off).
+ effects.querySelector('h2').textContent='Lights';
+ home.append(effects);
+ // ---- Activity moves into Power, folded ----
+ $('v-power').append(category('Activity',[$('logList')]));$('v-log').remove();
+ // ---- Power page order ----
+ // Battery first, then what you'd look for next. Called again once panel.js
+ // has added the panel lock and music devices.
+ const POWER_ORDER=['Battery & power','Battery warnings','Battery percentage','Panel lock','Music devices','System','Diagnostics','Firmware update','Reload & restore defaults','Activity','Connection'];
+ window.larbyOrderPower=function(){const v=$('v-power');
+  const title=el=>(el.querySelector(':scope > .group-hd h2, :scope > summary')?.textContent||'').trim();
+  const rank=el=>{const t=title(el);const i=POWER_ORDER.findIndex(k=>t.startsWith(k));return i<0?POWER_ORDER.length:i;};
+  [...v.children].sort((a,b)=>rank(a)-rank(b)).forEach(el=>v.append(el));};
+ larbyOrderPower();
+ // ---- Desktop: everything open ----
+ // On a wide screen there's room for it all, so the folded groups open (the
+ // phone keeps them folded). A group you close stays closed until reload.
+ const desktop=matchMedia('(min-width: 1000px)');
+ function openForDesktop(){if(desktop.matches)document.querySelectorAll('details.settings-category').forEach(d=>d.open=true);}
+ desktop.addEventListener('change',openForDesktop);openForDesktop();
+ // panel.js and curves.js add cards after this runs; they call this.
+ window.larbyLayoutRefresh=()=>{larbyOrderPower();openForDesktop();};
+ const beforeLightsRender=render;
+ render=function(){beforeLightsRender();document.body.classList.toggle('lights-off',state.lights===false);};
+ render();
 })();

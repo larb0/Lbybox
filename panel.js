@@ -1,4 +1,4 @@
-// Devices page: panel lock + music-device blocking, with its own tab.
+// Panel lock + music-device blocking, on the Power page.
 //   Panel lock is owned by the LED board (plock bitmask, saved there).
 //   Kick / block / unblock go through the LED board to the BT board.
 (()=>{
@@ -9,18 +9,8 @@
   {bit:0x08,name:'Bluetooth button'},
   {bit:0x10,name:'Lights knob'}];
  const ALL=0x1F;
- // Own page and bottom-bar tab, between Lighting and Settings.
- const view=document.createElement('section');
- view.className='view';view.id='v-devices';view.dataset.title='Devices';
- $('v-power').before(view);
- ICONS.devices='<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>';
- const nav=document.querySelector('.island');
- const tab=document.createElement('button');
- tab.dataset.v='devices';
- tab.innerHTML='<span class="nav-icon">'+icon('devices')+'</span>Devices';
- nav.insertBefore(tab,nav.querySelector('[data-v=power]'));
- tab.addEventListener('click',()=>goldNavigate('devices'));
-
+ // Lives on the Power page (4.2); it used to have its own tab.
+ const view=$('v-power');
  const css=document.createElement('style');
  css.textContent=`
  .lock-list{display:flex;flex-direction:column;gap:2px}
@@ -41,9 +31,7 @@
  .blk-row:last-child{border-bottom:0}
  .blk-row small{display:block;color:var(--faint);font-size:11.5px;font-variant-numeric:tabular-nums}
  .blk-row button{padding:8px 14px;border-radius:100px;background:var(--card2);font-size:12px;font-weight:600;color:var(--ink);flex:none}
- #v-devices.on{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
- #v-devices>.group{margin:0}
- @media(max-width:760px){#v-devices.on{display:block!important}#v-devices>.group{margin-bottom:18px}.island button{min-width:0;flex:1}}
+ @media(max-width:760px){.island button{min-width:0;flex:1}}
  .sub-hd{font-size:12px;color:var(--faint);margin:18px 0 4px;text-transform:uppercase;letter-spacing:.06em}`;
  document.head.append(css);
 
@@ -68,6 +56,7 @@
   <p class="hint" style="margin:12px 0 0">Kick off disconnects the phone; it can connect again. Kick and block also stops it reconnecting until you unblock it here.</p>`;
 
  view.append(lock,devs);
+ window.larbyLayoutRefresh?.();
 
  const pendingKey=k=>[...pending.values()].some(p=>p.key===k);
  let shownMask=null;

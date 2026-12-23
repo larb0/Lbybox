@@ -16,7 +16,7 @@
 //  the old one - the activate handler deletes any cache that isn't the
 //  current name, which is what makes the update actually take effect.
 
-const CACHE_NAME = 'larbybox-v400-hpf';
+const CACHE_NAME = 'larbybox-v450';
 
 const SHELL = [
   './',
@@ -26,6 +26,8 @@ const SHELL = [
   './layout.js',
   './panel.js',
   './curves.js',
+  './calib.js',
+  './fwupdate.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
