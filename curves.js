@@ -8,7 +8,7 @@
  peak.insertBefore(Object.assign(document.createElement('p'),{className:'setting-help',id:'limLive',hidden:true}),peak.querySelector('.state'));
  protection.append(peak);
  const adaptive=document.createElement('details');adaptive.className='group settings-category';adaptive.dataset.board='s3';
- adaptive.innerHTML='<summary>Adaptive bass</summary><p class="hint">Eases off your bass boost as the music gets louder, so the speakers aren’t overdriven. 0% kept means no extra boost, not no bass.</p><label class="curve-mode">Used on <select class="curve-mode-sel" id="curveMode"><option value="0">Battery</option><option value="1">Mains</option></select></label><p class="hint" id="curveLive">Connect to read curves.</p>';
+ adaptive.innerHTML='<summary>Adaptive bass</summary><p class="hint">Eases off your bass boost as the music gets louder, so the speakers aren’t overdriven. Turning up never makes the bass quieter, it just gains less. 0% kept means no extra boost, not no bass.</p><label class="curve-mode">Used on <select class="curve-mode-sel" id="curveMode"><option value="0">Battery</option><option value="1">Mains</option></select></label><p class="hint" id="curveLive">Connect to read curves.</p>';
  sound.prepend(adaptive,protection);   // Tone goes above them, next line
  // The EQ is what gets used most, so it goes first, open, above everything else.
  const tone=[...sound.querySelectorAll(':scope > .group')].find(g=>g.querySelector('h2')?.textContent==='Tone');if(tone)sound.prepend(tone);

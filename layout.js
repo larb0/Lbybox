@@ -170,15 +170,34 @@
  home.append(effects,connection);
  // ---- Activity moves into Power, folded ----
  const act=category('Activity',[$('logList')]);act.dataset.folded='';act.classList.add('power-wide');$('v-power').append(act);$('v-log').remove();
- // ---- Power page order ----
- // Battery first, then what you'd look for next. Called again once panel.js
- // has added the panel lock and music devices.
- const POWER_ORDER=['Speaker status','Activity','Battery warnings','Battery percentage','Firmware update','Restart & restore'];
- window.larbyOrderPower=function(){const v=$('v-power');
-  const title=el=>(el.querySelector(':scope > .group-hd h2, :scope > summary')?.textContent||'').trim();
-  const rank=el=>{const t=title(el);const i=POWER_ORDER.findIndex(k=>t.startsWith(k));return i<0?POWER_ORDER.length:i;};
-  [...v.children].sort((a,b)=>rank(a)-rank(b)).forEach(el=>v.append(el));};
- larbyOrderPower();
+ // ---- Page order and columns ----
+ // On a desktop every card has a fixed column, so opening, closing or resizing
+ // one only moves the cards under it. (The browser used to share the cards out
+ // itself, and they jumped sides.) `wide` cards span the page. On a phone it's
+ // one list, in the order of `phone`.
+ const wideScreen=matchMedia('(min-width: 1000px)');
+ const PAGES={
+  sound:{wide:['Tone'],left:['Adaptive bass','Output protection'],right:['Volume ceilings','Driver protection','System sounds'],
+   phone:['Tone','Adaptive bass','Output protection','System sounds','Driver protection','Volume ceilings']},
+  lights:{wide:[''],left:['All effects','Bass Pulse'],right:['Colour Flow','Strobe','Comet','Sparkle'],
+   phone:['','All effects','Bass Pulse','Colour Flow','Strobe','Comet','Sparkle']},
+  power:{wide:['Speaker status','Activity'],left:['Battery warnings','Firmware update','Restart & restore'],right:['Battery percentage'],
+   phone:['Speaker status','Activity','Battery warnings','Battery percentage','Firmware update','Restart & restore']}};
+ const cardTitle=el=>(el.querySelector(':scope > .group-hd h2, :scope > summary')?.textContent||'').trim();
+ function arrangePages(){
+  for(const [id,p] of Object.entries(PAGES)){
+   const v=$('v-'+id);
+   v.querySelectorAll(':scope > .side-col').forEach(c=>c.replaceWith(...c.childNodes));
+   const cards=[...v.children],pick=names=>names.map(n=>cards.find(c=>n?cardTitle(c).startsWith(n):!cardTitle(c))).filter(Boolean);
+   if(!wideScreen.matches){const o=pick(p.phone);v.append(...o,...cards.filter(c=>!o.includes(c)));continue;}
+   const wide=pick(p.wide),left=pick(p.left),right=pick(p.right);
+   right.push(...cards.filter(c=>![...wide,...left,...right].includes(c)));
+   wide.forEach(c=>c.classList.add('wide-card'));
+   const col=list=>{const d=document.createElement('div');d.className='panel-col side-col';d.append(...list);return d;};
+   v.append(...wide,col(left),col(right));
+  }
+ }
+ arrangePages();wideScreen.addEventListener('change',arrangePages);
  // ---- Desktop: everything open ----
  // On a wide screen there's room for it all, so the folded groups open (the
  // phone keeps them folded). A group you close stays closed until reload.
@@ -186,7 +205,7 @@
  function openForDesktop(){if(desktop.matches)document.querySelectorAll('details.settings-category:not([data-folded])').forEach(d=>d.open=true);}
  desktop.addEventListener('change',openForDesktop);openForDesktop();
  // panel.js and curves.js add cards after this runs; they call this.
- window.larbyLayoutRefresh=()=>{larbyOrderPower();if(connection.parentElement)home.append(connection);openForDesktop();};
+ window.larbyLayoutRefresh=()=>{arrangePages();if(connection.parentElement)(home.querySelector(':scope > .panel-col')||home).append(connection);openForDesktop();};
  const beforeLightsRender=render;
  render=function(){beforeLightsRender();document.body.classList.toggle('lights-off',state.lights===false);};
  render();

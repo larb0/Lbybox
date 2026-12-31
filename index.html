@@ -365,8 +365,8 @@ body.has-savebar main{padding-bottom:84px}
       <div class="ctl" id="ctl-hpf">
         <div class="ctl-hd"><label for="hpf">High-pass</label><span class="val" id="hpfVal">60 Hz</span></div>
         <input type="range" id="hpf" min="40" max="90" value="60">
-        <div class="state"></div>
-        <div class="ctl-msg" id="msg-hpf">Cuts everything below this steeply (48 dB per octave), even with the bass shelf boosted. 40&ndash;90 Hz. Below the port tuning (about 60 Hz) the cone unloads and moves much more, so go under 55 carefully and listen for flapping.</div>
+        <p class="setting-help">Cuts everything below this steeply (48 dB per octave), even with the bass shelf boosted. 40&ndash;90 Hz. Below the port tuning (about 60 Hz) the cone unloads and moves much more, so go under 55 carefully and listen for flapping.</p>
+        <div class="state"></div><div class="ctl-msg" id="msg-hpf"></div>
       </div>
       <div class="ctl" id="ctl-lim">
         <div class="ctl-hd"><label for="lim">Limiter</label><span class="val" id="limVal">-6.0 dB</span></div>
@@ -408,8 +408,8 @@ body.has-savebar main{padding-bottom:84px}
       <div class="ctl" id="ctl-startvol">
         <div class="ctl-hd"><label for="startvol">Startup volume</label><span class="val" id="startvolVal">50%</span></div>
         <input type="range" id="startvol" min="0" max="100" value="50">
-        <div class="state"></div>
-        <div class="ctl-msg" id="msg-startvol">Always comes back at this, not wherever you left it. A percentage of the battery limit, like the volume dial on battery. Saved straight away.</div>
+        <p class="setting-help">Always comes back at this, not wherever you left it. A percentage of the battery limit, like the volume dial on battery. Saved straight away.</p>
+        <div class="state"></div><div class="ctl-msg" id="msg-startvol"></div>
       </div>
     </div>
   </div>
