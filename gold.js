@@ -15,7 +15,7 @@ const colorState = lighting.querySelector('#colorState');
 if (colorState) effects.querySelector('.group-hd').append(colorState);
 effects.append(lighting.querySelector('.card'));
 lighting.remove();
-bass.classList.add('gold-eq');bass.querySelector('h2').textContent='EQ profile';
+bass.classList.add('gold-eq');bass.querySelector('h2').textContent='Bass';
 // The effects card moves on to the Lights page in layout.js (it has to stay
 // in the document until then: render() looks its parts up by id).
 home.replaceChildren(audio,effects,bass);
@@ -110,7 +110,6 @@ render=function(){legacyRender();const conn=!!device?.gatt?.connected,ready=gold
  const volPending=[...pending.values()].some(p=>p.key==='vol');
  if(!dialDragging&&!volPending&&Number.isFinite(state.vol)){$('vol').value=state.vol;drawDial();}
  else if(!conn){$('vol').value=0;drawDial();}
- if(Number.isFinite(state.stbass)&&![...pending.values()].some(p=>p.key==='stbass'))document.querySelectorAll('#bassSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===state.stbass));
  document.querySelectorAll('input[type=range]').forEach(el=>el.style.setProperty('--fill',((+el.value-+el.min)/((+el.max-+el.min)||1)*100)+'%'));
  const playButton=playback.querySelector('.play');playButton.innerHTML=icon(state.playing?'pause':'play');playButton.setAttribute('aria-label',state.playing?'Pause':'Play');const transportPending=[...pending.values()].some(p=>['play','next','prev'].includes(p.key));playback.querySelectorAll('.transport [data-cmd]').forEach(b=>b.disabled=!goldReady('bt')||state.bt===false||state.avrc===false||transportPending);
 };
@@ -118,7 +117,7 @@ document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('
 goldNavigate('panel');render();
 // Confirmed command values should be shown immediately, before the next heartbeat.
 const legacyResolveAck=resolveAck;
-resolveAck=function(a){const p=pending.get(a.seq);if(p&&['ok','clamp'].includes(a.r)){const n=Number(a.v),k=p.key;if(Number.isFinite(n)){if(['vol12','vol24','vol','stbass','ledpreset','sfxvol'].includes(k))state[k]=n;else if(/^b[0-2][bt]$/.test(k))state[k]=n;if(k==='ledpreset')state.ledpname=state.ledlist?.[n];}}legacyResolveAck(a);};
+resolveAck=function(a){const p=pending.get(a.seq);if(p&&['ok','clamp'].includes(a.r)){const n=Number(a.v),k=p.key;if(Number.isFinite(n)){if(['vol12','vol24','vol','bass','bassDef','ledpreset','sfxvol'].includes(k))state[k]=n;else if(/^b[0-2][bt]$/.test(k))state[k]=n;if(k==='ledpreset')state.ledpname=state.ledlist?.[n];}}legacyResolveAck(a);};
 render();
 
 // One command per click. Await the board reply instead of pretending the phone changed state.

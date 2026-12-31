@@ -281,7 +281,7 @@ body.has-savebar main{padding-bottom:84px}
       <div class="ctl" id="ctl-lights">
         <label class="switch-row"><span class="switch-text">Lights on<small id="lightsAuto">Brightness is automatic: 50% on battery, 100% on mains.</small></span>
           <input type="checkbox" class="switch" id="lightsOn" role="switch" checked></label>
-        <p class="setting-help">Bottom lights only; the button lights always stay on. A click of the lights knob on the speaker does the same. The lights start on at every power-up.</p>
+        <p class="setting-help">Bottom lights only; the button lights always stay on. Holding the lights button on the speaker does the same. The lights start on at every power-up.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-lights"></div>
       </div>
     </div>
@@ -312,14 +312,12 @@ body.has-savebar main{padding-bottom:84px}
 
   <div class="group" data-board="s3">
     <div class="group-hd"><h2>Bass</h2><span class="offline-note">DSP offline</span></div>
-    <div class="ctl" id="ctl-stbass">
-      <div class="seg" id="bassSeg">
-        <button data-v="0" class="on">Standard</button>
-        <button data-v="1">Bass boost 1</button>
-        <button data-v="2">Bass boost 2</button>
-      </div>
+    <div class="ctl" id="ctl-bass">
+      <div class="ctl-hd"><label for="bass">Bass knob</label><span class="val" id="bassVal">&mdash;</span></div>
+      <div class="bass-track"><input type="range" id="bass" min="0" max="100" step="5" value="50"><i class="bass-def" id="bassMark" hidden></i></div>
+      <div class="bass-foot"><button type="button" class="eq-base" id="bassHome">Back to default</button><span class="hint" id="bassNote"></span></div>
       <div class="state"></div>
-      <div class="ctl-msg" id="msg-stbass"></div>
+      <div class="ctl-msg" id="msg-bass"></div>
     </div>
   </div>
 
@@ -329,20 +327,22 @@ body.has-savebar main{padding-bottom:84px}
   <!-- Room for mic controls later: see docs/KARAOKE-ROOM.md. -->
 
   <div class="group" data-board="s3">
-    <div class="group-hd"><h2>Tone</h2><em>one profile at a time</em>
+    <div class="group-hd"><h2>Tone</h2><em id="eqKnobNow"></em>
       <span class="offline-note">DSP offline</span></div>
-    <div class="seg" id="eqTabs" style="margin-bottom:8px">
-      <button data-v="0" class="on">Standard</button>
-      <button data-v="1">Bass boost 1</button>
-      <button data-v="2">Bass boost 2</button>
-    </div>
     <div class="card">
       <div class="ctl" id="ctl-eq">
         <div class="eqx" id="eqx" role="group" aria-label="Equaliser, gain per band in dB"></div>
-        <div class="eq-actions"><button type="button" class="eq-base" id="eqBase">Use base</button><button type="button" class="eq-base" id="eqBaseSave" hidden>Save as base</button><span id="eqBaseNote">Base is your tuned starting curve</span></div>
+        <div class="eq-actions"><button type="button" class="eq-base" id="eqBase">Use base</button><button type="button" class="eq-base" id="eqBaseSave">Save as base</button><span id="eqBaseNote">Base is your tuned starting curve</span></div>
         <div class="eq-pad" id="eqPad" hidden><b id="eqPadHz"></b><button type="button" data-pad="-1">&minus;1</button><button type="button" data-pad="sign">+/&minus;</button><button type="button" data-pad="1">+1</button></div>
-        <p class="setting-help">Drag a slider, or tap the number above it to type. 70 also moves everything below it, and 12.5k everything above. &minus;30 to +60 dB each; neighbouring bass boosts stack. High-pass and limiter still apply.</p>
+        <p class="setting-help" id="eqKnobHelp">70 to 190 Hz have two handles: the bright one is the bass knob at 100%, the dark one at 0%. The gold line is where the knob is now. While you drag one, you hear that end.</p>
+        <p class="setting-help">Tap a number to type it. 70 also moves everything below it, and 12.5k everything above. &minus;30 to +60 dB each; neighbouring bass boosts stack. High-pass and limiter still apply.</p>
         <div class="state"></div><div class="ctl-msg" id="msg-eq"></div>
+      </div>
+      <div class="ctl" id="ctl-bassDef" style="margin-top:18px">
+        <div class="ctl-hd"><label for="bassDef">Default bass</label><span class="val" id="bassDefVal">50%</span></div>
+        <input type="range" id="bassDef" min="0" max="100" step="5" value="50">
+        <p class="setting-help">Where the knob starts when the speaker turns on, and goes back to when you press it. Saves by itself.</p>
+        <div class="state"></div><div class="ctl-msg" id="msg-bassDef"></div>
       </div>
     </div>
   </div>
@@ -1003,7 +1003,7 @@ function resolveAck(a){
       : p.key === 'pwSave' ? 'Battery settings could not be saved. Live settings remain active.'
       : p.key === 'pwReset' ? 'Defaults applied, but could not be saved. Try again.' : detail;
     setCtl(p.ctl, 'bad', batteryDetail);
-    if (/^eq[0-2]\d{1,2}$/.test(p.key)) send('eqGet','1');   // show what the speaker really has
+    if (/^eq[01]\d{1,2}$/.test(p.key)) send('eqGet','1');   // show what the speaker really has
     if (/^cap(On|[VC]\d)$/.test(p.key)) send('capGet','1');
   }
 }
@@ -1030,14 +1030,14 @@ function snapTo(key, v){
     if (Array.isArray(state.pwSoc) && Number.isFinite(Number(v))) state.pwSoc[+socm[1]] = Number(v);
     refreshSocEditor(); return;
   }
-  const eqm = /^eq([0-2])(\d{1,2})$/.exec(key);
+  const eqm = /^eq([01])(\d{1,2})$/.exec(key);
   if (eqm){
-    const a = state['eq'+eqm[1]];
+    const a = eqm[1] === '1' ? state.eqHi : state.eq0;
     if (Array.isArray(a)) a[+eqm[2]] = Number(v);
     render(); return;
   }
   if (key === 'lights'){ state.lights = String(v) === '1'; render(); return; }
-  if (['vol','vol12','vol24','hpf','lim','sfxvol'].includes(key)) state[key] = Number(v);
+  if (['vol','vol12','vol24','hpf','lim','sfxvol','bass','bassDef'].includes(key)) state[key] = Number(v);
   // Every other slider has the same id as its key.
   const el = $(key);
   if (el && el.type === 'range' && key !== 'startvol'){ el.value = v; el.dispatchEvent(new Event('render')); }
@@ -1131,7 +1131,7 @@ function render(){
   ['sfxvol','hpf','lim','vol12','vol24'].forEach(k => {
     if (![...pending.values()].some(p => p.key === k)) syncSlider(k, state[k]);
   });
-  syncEqTabToActive();
+  refreshBass();
   refreshEqEditor();
   refreshSocEditor();
   refreshCapEditor();
@@ -1675,135 +1675,205 @@ document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click',
   if (ask && !confirm(ask)) return;
   send(c, '1', ctl, '1');
 }));
-document.querySelectorAll('#bassSeg button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('#bassSeg button').forEach(x => x.classList.toggle('on', x===b));
-  send('stbass', b.dataset.v, 'stbass', b.dataset.v);
-}));
-// 13-band graphic EQ (11 before S3 firmware 5.0: the sliders follow whatever
-// the speaker sends). Gains per profile arrive as eq0/eq1/eq2 arrays (one
-// message each, requested with eqGet) and are written back as eq<profile><band>
-// (band 10 is "eq<p>10"). Range matches EQ_GAIN_MIN/MAX on the S3.
-const EQ_LABELS_11 = ['100','140','190','260','360','560','900','1.5k','3k','8k','12.5k'];
-const EQ_LABELS_13 = ['70','100','140','190','260','360','560','900','1.5k','3k','5k','8k','12.5k'];
-let EQ_LABELS = EQ_LABELS_13;
-const EQ_MIN = -30, EQ_MAX = 60;
-// The base curve lives on the speaker (eqB, 4.6) and can be replaced with
-// Save as base. This is only for older firmware that doesn't send one.
-const EQ_BASE_11 = [0, -10, -5, 1, 0, 0, -4, -1, 3, -2.4, -4.8];
-const eqBase = () => Array.isArray(state.eqB) && state.eqB.length === EQ_LABELS.length ? state.eqB : EQ_LABELS.length === 11 ? EQ_BASE_11 : [0, 0, -10, -5, 1, 0, 0, -4, -1, 3, 0, -2.4, -4.8];
-const eqSliders = [], eqNums = [];
-let eqDrag = -1, eqLastLive = 0;
-let eqTab = 0, lastEqProfile = null;
-function syncEqTabToActive(){
-  if (state.stbass === undefined || state.stbass === lastEqProfile) return;
-  lastEqProfile = Number(state.stbass); eqTab = lastEqProfile;
-  document.querySelectorAll('#eqTabs button').forEach(x => x.classList.toggle('on', +x.dataset.v===eqTab));
+// ---- bass knob ----
+bindSlider('bass','bass','bass', v => Math.round(+v)+'%');
+bindSlider('bassDef','bassDef','bassDef', v => Math.round(+v)+'%');
+// Heard while dragging, not only on release.
+let bassLast = 0, bassDrag = false;
+$('bass').addEventListener('pointerdown', () => bassDrag = true);
+['pointerup','pointercancel'].forEach(ev => window.addEventListener(ev, () => bassDrag = false));
+$('bass').addEventListener('input', () => {
+  state.bass = +$('bass').value; paintKnob();
+  const now = performance.now(); if (now - bassLast < 120) return; bassLast = now;
+  send('bass', $('bass').value, null, $('bass').value, true);
+});
+$('bassHome').addEventListener('click', () => {
+  if (!Number.isFinite(state.bassDef)) return;
+  state.bass = state.bassDef; send('bass', String(state.bassDef), 'bass', state.bassDef); render();
+});
+const hasKnob = () => Number.isFinite(state.bass);      // S3 firmware 5.1 and later
+function refreshBass(){
+  const k = hasKnob(), old = !k && !!state.linkS3;
+  ['ctl-bass','ctl-bassDef'].forEach(id => $(id).classList.toggle('missing', old));   // gold.js disables what's inside
+  $('ctl-bassDef').hidden = old;
+  $('bassNote').textContent = old ? 'Needs firmware 5.1 on the sound and LED boards.' : '';
+  // Follows the real knob, so unlike other sliders not even focus holds it back.
+  ['bass','bassDef'].forEach(id => { if (k && !bassDrag && ![...pending.values()].some(p => p.key === id)) { $(id).value = state[id]; $(id).dispatchEvent(new Event('render')); } });
+  if (!k) $('bassVal').textContent = '\u2014';
+  $('bassMark').hidden = !k; if (k) $('bassMark').style.setProperty('--p', state.bassDef / 100);
+  $('eqKnobNow').textContent = k ? 'bass knob at ' + state.bass + '%' : '';
 }
+// 13-band graphic EQ. One curve (eq0, requested with eqGet). The lowest four
+// bands have a second gain, eqHi: what they become with the bass knob at 100%.
+// Written back as eq0<band> and eq1<band> (band 10 is "eq010"). Range matches
+// EQ_GAIN_MIN/MAX on the S3.
+const EQ_LABELS = ['70','100','140','190','260','360','560','900','1.5k','3k','5k','8k','12.5k'];
+const EQ_MIN = -30, EQ_MAX = 60, KNOB_BANDS = 4;
+const eqArr = hi => hi ? state.eqHi : state.eq0;
+const eqH = [];                 // every handle: {b, hi, el, out, paint}
+let eqDrag = null, eqLastLive = 0;
 function refreshEqEditor(){
-  const arr = state['eq'+eqTab];
-  if (Array.isArray(arr) && arr.length !== EQ_LABELS.length && (arr.length === 11 || arr.length === 13)) {
-    EQ_LABELS = arr.length === 11 ? EQ_LABELS_11 : EQ_LABELS_13; eqBuild();
-  }
-  const ok = Array.isArray(arr) && arr.length === EQ_LABELS.length;
+  const ok = Array.isArray(state.eq0) && state.eq0.length === EQ_LABELS.length;
+  const okHi = ok && Array.isArray(state.eqHi) && state.eqHi.length === KNOB_BANDS;
   $('eqx').classList.toggle('loading', !ok);
-  $('eqBase').disabled = !ok;   // gold.js owns .disabled (connection gating)
-  $('eqBaseSave').hidden = !Array.isArray(state.eqB);
-  eqSliders.forEach((el, b) => {
-    el.disabled = !ok;
-    if (eqNums[b]) eqNums[b].disabled = !ok;
-    if (b === eqDrag) return;                // never fight the finger
-    el.value = ok ? arr[b] : 0;
-    el.dispatchEvent(new Event('render'));
+  $('eqx').classList.toggle('no-knob', !okHi);
+  $('eqKnobHelp').hidden = ok && !okHi;
+  $('eqBase').disabled = !ok || !Array.isArray(state.eqB);   // gold.js owns .disabled (connection gating)
+  eqH.forEach(h => {
+    const live = h.hi ? okHi : ok;
+    h.el.disabled = h.out.disabled = !live;
+    if (h === eqDrag) return;                // never fight the finger
+    h.el.value = live ? eqArr(h.hi)[h.b] : 0;
+    h.paint();
+  });
+  paintKnob();
+}
+// Bar between the two handles, and the line where the knob is now (or the end
+// being previewed).
+function paintKnob(){
+  const t = (eqDrag && eqDrag.b < KNOB_BANDS ? (eqDrag.hi ? 100 : 0) : Number(state.bass) || 0) / 100;
+  const at = v => (v - EQ_MIN) / (EQ_MAX - EQ_MIN);
+  document.querySelectorAll('.eqv.two').forEach((box, b) => {
+    const lo = +eqH.find(h => h.b === b && !h.hi).el.value, hi = +eqH.find(h => h.b === b && h.hi).el.value;
+    box.style.setProperty('--a', at(Math.min(lo, hi))); box.style.setProperty('--b', at(Math.max(lo, hi)));
+    box.style.setProperty('--n', at(lo + (hi - lo) * t));
   });
 }
 // Optimistic: keep local state equal to what's on screen, so the once-a-second
 // render can't snap a slider back. Live drags are throttled and coalesced
 // without a status chip; the final value goes out as a tracked command.
-function eqEdit(b, v, final){
-  const arr = state['eq'+eqTab];
+function eqEdit(h, v, final){
+  const arr = eqArr(h.hi);
   if (!Array.isArray(arr)) return;     // bands not loaded yet: never send blind
-  arr[b] = v;
-  const key = 'eq'+eqTab+b;
+  arr[h.b] = v; paintKnob();
+  const key = 'eq' + (h.hi ? 1 : 0) + h.b;
   if (final){ send(key, v.toFixed(1), 'eq', v, true); return; }
   const now = performance.now();
   if (now - eqLastLive < 120) return;
   eqLastLive = now;
   send(key, v.toFixed(1), null, v, true);
 }
-function eqBuild(){
-  const host = $('eqx');
-  host.replaceChildren(); eqSliders.length = eqNums.length = 0; eqDrag = -1;
-  EQ_LABELS.forEach((lab, b) => {
-    const col = document.createElement('div'); col.className = 'eqb';
-    const out = document.createElement('input');
-    out.type = 'number'; out.className = 'eqnum'; out.value = '0';
-    out.min = EQ_MIN; out.max = EQ_MAX; out.step = '0.1'; out.inputMode = 'decimal';
-    out.setAttribute('aria-label', lab + ' Hz gain in dB, type a value');
-    const box = document.createElement('div'); box.className = 'eqv';
-    const el = document.createElement('input');
-    el.type = 'range'; el.min = EQ_MIN; el.max = EQ_MAX; el.step = 0.1; el.value = 0; el.disabled = true;
-    el.setAttribute('aria-label', lab + (b===0 ? ' Hz low shelf' : b===EQ_LABELS.length-1 ? ' Hz high shelf' : ' Hz') + ' gain, dB');
-    const l = document.createElement('label'); l.textContent = lab;
-    const paint = () => {
-      const v = +el.value;
-      if (document.activeElement !== out) out.value = String(Math.round(v*10)/10);   // don't fight typing
-      col.classList.toggle('boost', v > 0.05);
-    };
-    out.addEventListener('focus', () => padShow(b));
-    out.addEventListener('blur', () => setTimeout(() => { if (padBand === b && document.activeElement !== out) padShow(-1); }, 150));
-    // Type a value instead of dragging. Held to the same limits as the firmware.
-    out.addEventListener('change', () => {
-      let v = parseFloat(out.value);
-      if (!Number.isFinite(v) || out.disabled || !Array.isArray(state['eq'+eqTab])) { paint(); return; }
-      v = Math.round(Math.min(EQ_MAX, Math.max(EQ_MIN, v)) * 10) / 10;
-      el.value = v; paint(); eqEdit(b, v, true);
-    });
-    el.addEventListener('render', paint);
-    el.addEventListener('input', () => { paint(); eqEdit(b, +el.value, false); });
-    el.addEventListener('change', () => { eqEdit(b, +el.value, true); eqDrag = -1; });
-    el.addEventListener('pointerdown', () => { eqDrag = b; });
-    ['pointerup','pointercancel','blur'].forEach(ev => el.addEventListener(ev, () => {
-      if (eqDrag === b) setTimeout(() => { if (eqDrag === b) eqDrag = -1; }, 400); }));
-    box.append(el); col.append(out, box, l); host.append(col);
-    eqSliders.push(el); eqNums.push(out);
-  });
+// Hear the end being set: the speaker plays as if the knob were there while
+// the handle is held. Refreshed every 2 s; it ends by itself if we vanish.
+let tryTimer = 0;
+function bassTry(pct){
+  clearInterval(tryTimer); tryTimer = 0;
+  if (!hasKnob()) return;
+  send('bassTry', String(pct), null, pct, true);
+  if (pct >= 0) tryTimer = setInterval(() => send('bassTry', String(pct), null, pct, true), 2000);
 }
-eqBuild();
-$('eqBase').addEventListener('click', () => {
-  const arr = state['eq'+eqTab];
-  if (!Array.isArray(arr)) return;
-  for (let b = 0; b < EQ_LABELS.length; b++){
-    const v = eqBase()[b];
-    if (arr[b] === v) continue;
-    arr[b] = v;
-    send('eq'+eqTab+b, v.toFixed(1), 'eq', v, true);
+function eqDragStart(h){
+  if (h.el.disabled) return;
+  eqDrag = h; if (h.b < KNOB_BANDS) bassTry(h.hi ? 100 : 0); paintKnob();
+}
+function eqDragEnd(h){
+  if (eqDrag !== h) return;
+  eqDrag = null;
+  if (h.b < KNOB_BANDS) bassTry(-1);
+  paintKnob();
+}
+function eqHandle(b, hi){
+  const lab = EQ_LABELS[b], two = b < KNOB_BANDS;
+  const out = document.createElement('input');
+  out.type = 'number'; out.className = 'eqnum' + (hi ? ' hi' : ''); out.value = '0';
+  out.min = EQ_MIN; out.max = EQ_MAX; out.step = '0.1'; out.inputMode = 'decimal';
+  const end = two ? (hi ? ', bass knob at 100%' : ', bass knob at 0%') : '';
+  out.setAttribute('aria-label', lab + ' Hz gain in dB' + end + ', type a value');
+  const el = document.createElement('input');
+  el.type = 'range'; el.min = EQ_MIN; el.max = EQ_MAX; el.step = 0.1; el.value = 0; el.disabled = true;
+  if (hi) el.className = 'hi';
+  el.setAttribute('aria-label', lab + (b===0 ? ' Hz low shelf' : b===EQ_LABELS.length-1 ? ' Hz high shelf' : ' Hz') + ' gain, dB' + end);
+  const h = {b, hi, el, out};
+  h.paint = () => { if (document.activeElement !== out) out.value = String(Math.round(+el.value*10)/10); };   // don't fight typing
+  out.addEventListener('focus', () => padShow(h));
+  out.addEventListener('blur', () => setTimeout(() => { if (padFor === h && document.activeElement !== out) padShow(null); }, 150));
+  // Type a value instead of dragging. Held to the same limits as the firmware.
+  out.addEventListener('change', () => {
+    let v = parseFloat(out.value);
+    if (!Number.isFinite(v) || out.disabled || !Array.isArray(eqArr(hi))) { h.paint(); return; }
+    v = Math.round(Math.min(EQ_MAX, Math.max(EQ_MIN, v)) * 10) / 10;
+    el.value = v; h.paint(); eqEdit(h, v, true);
+  });
+  el.addEventListener('input', () => { h.paint(); eqEdit(h, +el.value, false); });
+  el.addEventListener('change', () => { eqEdit(h, +el.value, true); eqDragEnd(h); });
+  el.addEventListener('pointerdown', () => eqDragStart(h));
+  ['pointerup','pointercancel','blur'].forEach(ev => el.addEventListener(ev, () => setTimeout(() => eqDragEnd(h), 400)));
+  eqH.push(h);
+  return h;
+}
+// Two handles in one track: takes the nearer one. When they overlap, the way
+// the finger moves decides: up takes the upper one, down the lower.
+function eqTwoDrag(box, lo, hi){
+  let d = null;
+  const px = () => (box.clientHeight - 24) / (EQ_MAX - EQ_MIN);
+  const yOf = h => box.getBoundingClientRect().bottom - 12 - (+h.el.value - EQ_MIN) * px();
+  const take = (h, y) => { d.h = h; d.v0 = +h.el.value; d.y0 = y; eqDragStart(h); };
+  box.addEventListener('pointerdown', e => {
+    if (lo.el.disabled) return;
+    const one = hi.el.disabled, a = Math.abs(e.clientY - yOf(lo)), b = one ? 1e9 : Math.abs(e.clientY - yOf(hi));
+    if (Math.min(a, b) > 22) return;
+    e.preventDefault(); box.setPointerCapture(e.pointerId);
+    d = {id: e.pointerId, y0: e.clientY, h: null};
+    if (one || Math.abs(yOf(lo) - yOf(hi)) >= 20) take(a < b ? lo : hi, e.clientY);
+  });
+  box.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.h){
+      const up = d.y0 - e.clientY; if (Math.abs(up) < 3) return;
+      const top = +hi.el.value >= +lo.el.value ? hi : lo;
+      take(up > 0 ? top : top === hi ? lo : hi, e.clientY);
+    }
+    d.h.el.value = d.v0 + (d.y0 - e.clientY) / px();
+    d.h.paint(); eqEdit(d.h, +d.h.el.value, false);
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const h = d.h; d = null;
+    if (h){ eqEdit(h, +h.el.value, true); eqDragEnd(h); }
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+}
+EQ_LABELS.forEach((lab, b) => {
+  const col = document.createElement('div'); col.className = 'eqb';
+  const box = document.createElement('div'); box.className = 'eqv';
+  const l = document.createElement('label'); l.textContent = lab;
+  const lo = eqHandle(b, false);
+  if (b < KNOB_BANDS){
+    const hi = eqHandle(b, true); box.classList.add('two');
+    box.append(document.createElement('i'), document.createElement('u'), lo.el, hi.el);
+    eqTwoDrag(box, lo, hi);
+    col.append(hi.out, box, lo.out, l);
+  } else {
+    const gap = document.createElement('span'); gap.className = 'eqgap';
+    box.append(lo.el); col.append(lo.out, box, gap, l);
   }
+  $('eqx').append(col);
+});
+$('eqBase').addEventListener('click', () => {
+  if (!Array.isArray(state.eq0) || !Array.isArray(state.eqB)) return;
+  const put = (hi, base) => { const arr = eqArr(hi);
+    if (Array.isArray(arr) && Array.isArray(base)) base.forEach((v, b) => {
+      if (arr[b] === v) return;
+      arr[b] = v; send('eq' + (hi ? 1 : 0) + b, v.toFixed(1), 'eq', v, true); }); };
+  put(false, state.eqB); put(true, state.eqBHi);
   refreshEqEditor();
 });
 $('eqBaseSave').addEventListener('click', () => {
-  if (!Array.isArray(state['eq'+eqTab])) return;
-  const name = document.querySelector('#eqTabs button.on').textContent;
-  if (confirm('Make the ' + name + ' curve the new base? It replaces the old base curve. Your profiles don\u2019t change.'))
-    send('eqBaseSet', eqTab, 'eq', eqTab);
+  if (Array.isArray(state.eq0) && confirm('Make this EQ the new base? It replaces the old base curve.')) send('eqBaseSet', '1', 'eq', '1');
 });
 // Phone number pads often have no minus key, so tapping a band's number brings
 // up -1, +/- and +1 under the sliders. pointerdown is swallowed so the number
 // keeps the keyboard open.
-let padBand = -1;
-function padShow(b){ padBand = b; $('eqPad').hidden = b < 0; if (b >= 0) $('eqPadHz').textContent = EQ_LABELS[b] + ' Hz'; }
+let padFor = null;
+function padShow(h){ padFor = h; $('eqPad').hidden = !h; if (h) $('eqPadHz').textContent = EQ_LABELS[h.b] + ' Hz' + (h.b < KNOB_BANDS && Array.isArray(state.eqHi) ? (h.hi ? ' max' : ' min') : ''); }
 $('eqPad').addEventListener('pointerdown', e => e.preventDefault());
 $('eqPad').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || padBand < 0) return;
-  const el = eqNums[padBand], cur = parseFloat(el.value) || 0;
+  const b = e.target.closest('button'); if (!b || !padFor) return;
+  const el = padFor.out, cur = parseFloat(el.value) || 0;
   const v = Math.min(EQ_MAX, Math.max(EQ_MIN, b.dataset.pad === 'sign' ? -cur : cur + Number(b.dataset.pad)));
   el.value = Math.round(v * 10) / 10;
   el.dispatchEvent(new Event('change'));
 });
-document.querySelectorAll('#eqTabs button').forEach(b => b.addEventListener('click', () => {
-  eqTab = +b.dataset.v;
-  document.querySelectorAll('#eqTabs button').forEach(x => x.classList.toggle('on', x===b));
-  refreshEqEditor();
-}));
 document.querySelectorAll('.island button').forEach(t => t.addEventListener('click', () => {
   document.querySelectorAll('.island button').forEach(x => x.classList.toggle('on', x===t));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+t.dataset.v));

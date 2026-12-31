@@ -4,7 +4,7 @@ Upload every file in this folder to the web host (GitHub Pages), then close
 and reopen the installed app so it loads the new cached version. No build step.
 
 Four sections: **Control** (a remote for the speaker's panel: volume
-knob, media, Bluetooth pairing, EQ profile, effect picker and lights on/off), **Sound** (EQ, adaptive bass, protection, ceilings, sounds), **Lights**
+knob, media, Bluetooth pairing, bass, effect picker and lights on/off), **Sound** (EQ, adaptive bass, protection, ceilings, sounds), **Lights**
 (effect, on/off, tuning) and **Power** (battery, warnings, panel lock, music
 devices, system, diagnostics, firmware update, restore, activity).
 Phone: bottom bar. 1000 px and wider: sidebar, two columns, everything open.

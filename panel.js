@@ -4,10 +4,10 @@
 (()=>{
  const LOCKS=[
   {bit:0x01,name:'Volume knob'},
-  {bit:0x02,name:'Bass button'},
+  {bit:0x02,name:'Lights button'},
   {bit:0x04,name:'Play button'},
   {bit:0x08,name:'Bluetooth button'},
-  {bit:0x10,name:'Lights knob'}];
+  {bit:0x10,name:'Bass knob'}];
  const ALL=0x1F;
  const view=$('v-panel');
  const css=document.createElement('style');

@@ -68,7 +68,7 @@
  // Inside an effect's own group its name in front of every label is noise.
  for(const d of lightCategories){const name=d.querySelector('summary').textContent+' ';
   d.querySelectorAll('.ctl-hd label').forEach(l=>{if(l.textContent.startsWith(name)){const t=l.textContent.slice(name.length);l.textContent=t[0].toUpperCase()+t.slice(1);}});}
- // The effect picker and on/off switch are on Control (like the lights knob
+ // The effect picker and on/off switch are on Control (like the lights button
  // on the speaker); this page is the tuning behind them.
  const lightsHint=Object.assign(document.createElement('p'),{className:'hint lights-hint',textContent:'Pick the effect and switch the lights on or off on Control. Brightness is automatic: 50% on battery, 100% on mains.'});
  lights.append(lightsHint,globalLights,...lightCategories);
@@ -165,7 +165,7 @@
  $('disconnectControl').addEventListener('click',()=>{if(device?.gatt?.connected){wantDrop=true;device.gatt.disconnect();}});
  // ---- Control page = the speaker's panel as a remote (4.2) ----
  // Volume knob + media + Bluetooth (one card), bass button,
- // lights knob (effect previews + on/off).
+ // lights button (effect previews + on/off).
  effects.querySelector('h2').textContent='Lights';
  home.append(effects,connection);
  // ---- Activity moves into Power, folded ----

@@ -20,7 +20,7 @@ main{max-width:1240px;margin:28px auto 0;padding:0;column-count:auto}
 .gold-audio{grid-column:1;grid-row:1 / span 2;margin:0;padding:25px 30px 28px}
 .gold-audio>.group{background:none;border:0;padding:0;margin:0}.gold-audio .group-hd{margin-bottom:0}
 .gold-audio .transport-group .group-hd{display:none}.gold-audio .bass-group{padding-top:24px;margin-top:22px;border-top:1px solid var(--hair)}
-.bass-group .group-hd{margin-bottom:14px}.gold-audio #msg-stbass{display:none}
+.bass-group .group-hd{margin-bottom:14px}.gold-audio #msg-bass{display:none}
 #vol{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.gold-audio #ctl-vol>.ctl-hd{display:none}
 .dial-shell{position:relative;width:min(100%,370px);margin:0 auto}
 .dial{position:relative;aspect-ratio:1;touch-action:none;user-select:none;cursor:grab;border-radius:50%}
@@ -68,7 +68,7 @@ input[type=range]::-moz-range-progress{background:var(--accent);height:7px}input
 .gold-effects .shelf{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:14px;padding:2px 2px 12px;margin:0;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--accent) var(--card2)}
 .gold-effects .shelf button{flex:0 0 78px;width:78px;scroll-snap-align:start}
 .gold-effects .shelf .art{height:72px;width:78px;aspect-ratio:auto;border-radius:10px}
-#msg-stbass{display:none}#msg-transport{min-height:16px;text-align:center;margin-top:10px}
+#msg-bass{display:none}#msg-transport{min-height:16px;text-align:center;margin-top:10px}
 .setting-help{font-size:12px;color:var(--dim);line-height:1.55;margin:8px 0 16px;max-width:65ch}
 
 @media(max-width:760px){.gold-status{gap:9px}.battery-status #chipV{font-size:11px}.gold-effects{width:100%;background:none;border:0;border-top:1px solid var(--hair);border-radius:0;padding:18px 0}.gold-eq{width:100%;background:none;border:0;border-top:1px solid var(--hair);border-radius:0;padding:18px 0}.gold-effects .shelf button{flex-basis:72px;width:72px}.gold-effects .shelf .art{width:72px;height:62px}.gold-audio .dial-shell{margin-bottom:-12px}}
@@ -299,3 +299,24 @@ input[type=range]::-moz-range-thumb{background:var(--metal);border:1px solid #6d
 
 /* 13 EQ bands on a phone */
 @media(max-width:760px){.eqx{gap:0}.eqb .eqnum,.eqb label{font-size:9.5px;letter-spacing:-.3px}}
+
+/* ===== 5.1: bass knob ===== */
+.bass-track{position:relative}
+.bass-def{position:absolute;top:22px;left:calc(12px + (100% - 24px)*var(--p,.5));width:2px;height:8px;margin-left:-1px;background:var(--gold);border-radius:1px;pointer-events:none}
+.bass-foot{display:flex;align-items:center;gap:12px;margin-top:10px}
+.bass-foot .hint{margin:0}
+/* Bass bands: two handles in one track. The ranges overlap, so the
+   box takes the finger and picks one (eqTwoDrag). --a/--b/--n: low handle, high handle, knob, 0..1. */
+.eqgap{height:22px}
+.eqv.two{touch-action:none;cursor:pointer}
+.eqv.two i,.eqv.two u{position:absolute;left:50%;pointer-events:none}
+.eqv.two i{width:7px;margin-left:-3.5px;border-radius:4px;background:#8d949d;bottom:calc(12px + (100% - 24px)*var(--a,0));height:calc((100% - 24px)*(var(--b,0) - var(--a,0)))}
+.eqv.two u{width:20px;height:3px;margin-left:-10px;border-radius:2px;background:var(--gold);bottom:calc(12px + (100% - 24px)*var(--n,0) - 1.5px);z-index:3}
+.eqv.two input[type=range]{pointer-events:none;background:none}
+.eqv.two input.hi::-webkit-slider-runnable-track{background:none}
+.eqv.two input.hi::-moz-range-track{background:none}
+.eqv.two i{z-index:1}.eqv.two input{z-index:2}
+.eqv.two input:not(.hi)::-webkit-slider-thumb{background:#3b3f45;border:2px solid #aab0b8}
+.eqv.two input:not(.hi)::-moz-range-thumb{background:#3b3f45;border:2px solid #aab0b8}
+.eqb .eqnum.hi{color:var(--ink)}
+.eqx.no-knob .hi,.eqx.no-knob .eqv.two i,.eqx.no-knob .eqv.two u{display:none}
