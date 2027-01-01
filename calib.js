@@ -77,6 +77,7 @@
   run.timer=setInterval(()=>{
    const el=(performance.now()-run.t0)/1000,ph=Math.floor(el/PHASE_S);
    if(!device?.gatt?.connected){finish('Stopped: the speaker disconnected.');return;}
+   if(!goldReady('bt')||!goldReady('s3')){finish('Stopped: lost connection to a board.');return;}
    if(state.onPsu){finish('Stopped: the speaker switched to the 24 V supply.');return;}
    if(ph>=LEVELS.length*2){const rows=run.rows;finish();result=propose(rows);show();return;}
    if(ph!==run.phase){run.phase=ph;
@@ -98,7 +99,8 @@
   apply.hidden=false;
  }
  apply.addEventListener('click',()=>{
-  if(!result||result.err||!Array.isArray(state.pwSagG))return;
+  if(!result||result.err)return;
+  if(!Array.isArray(state.pwSagG)){out.textContent='Battery sag curve not loaded yet. Try again in a moment.';return;}
   result.sag.forEach((v,i)=>{state.pwSagG[i]=v;send('pwG'+i,v.toFixed(2),'pwSag',v);});
   if(result.led!==null){state.pwLed=result.led;send('pwLed',result.led.toFixed(2),'pwSoc',result.led);}
   refreshSocEditor();apply.hidden=true;out.textContent='Applied. Press Save to keep them.';result=null;

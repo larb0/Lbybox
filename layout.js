@@ -128,12 +128,14 @@
  }
  async function saveAll(){
   if(!goldReady('s3')||saveResults&&Object.values(saveResults).includes('pending'))return;
-  const cmds=[...saveCommands];if(needsPw()&&goldReady('bt'))cmds.push('pwSave');
+  const ranPw=needsPw()&&goldReady('bt');
+  const cmds=[...saveCommands];if(ranPw)cmds.push('pwSave');
   const savedKeys=[...unsaved];
   saveResults=Object.fromEntries(cmds.map(k=>[k,'pending']));paintSave();
   for(const k of cmds){send(k,'1',k,'1');await waitForSave(k);}
+  if(!saveResults){paintSave();return;}
   if(Object.values(saveResults).every(r=>r==='ok')){
-   savedKeys.forEach(k=>unsaved.delete(k));
+   savedKeys.forEach(k=>{if(!k.startsWith('pw')||ranPw)unsaved.delete(k);});
    saveShownUntil=Date.now()+2500;setTimeout(()=>{if(saveResults&&Date.now()>=saveShownUntil){saveResults=null;paintSave();}},2600);
   }
   paintSave();

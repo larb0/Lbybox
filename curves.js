@@ -84,7 +84,7 @@
   if(p&&p.key==='cSave'&&a.r==='ok')state.curveSaved=true;
  };
  function refresh(){
-  if(!goldReady('s3')){asked=false;loaded=false;lastTelemetry=0;for(const k of Object.keys(confirmed))delete confirmed[k];}
+  if(!goldReady('s3')){asked=false;loaded=false;lastTelemetry=0;dirty.clear();for(const k of Object.keys(confirmed))delete confirmed[k];for(const k of Object.keys(drafts))delete drafts[k];}
   if(goldReady('s3')&&state.curveVersion===1&&(!asked||(!loaded&&Date.now()-lastAsk>3000))){asked=true;lastAsk=Date.now();send('cGet','1');}
   const lr=Number(state.limRed);$('limLive').hidden=!Number.isFinite(lr);if(Number.isFinite(lr))$('limLive').textContent=lr<0.5?'Right now: not needed':'Right now: turning peaks down '+lr.toFixed(1)+' dB';
   $('curveLive').textContent=!ready()?'Waiting for curve-capable S3 firmware and settings…':`Right now: on ${state.cm?'mains':'battery'}, keeping ${Math.round(state.cbKeep??100)}% of the bass boost${Number(state.cm)!==mode?' (you’re looking at the other one)':''}`;

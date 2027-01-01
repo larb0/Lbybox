@@ -16,7 +16,7 @@
 //  the old one - the activate handler deletes any cache that isn't the
 //  current name, which is what makes the update actually take effect.
 
-const CACHE_NAME = 'larbybox-v512';
+const CACHE_NAME = 'larbybox-v600';
 
 const SHELL = [
   './',
@@ -62,6 +62,21 @@ self.addEventListener('fetch', event => {
   // straight to the network - caching third-party responses here would be
   // caching things this app doesn't own the lifecycle of.
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+
+  // Network-first for page navigations so an updated deploy never pairs an
+  // old cached index.html with new JS/CSS (falls back to cache when offline).
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res && res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then(hit => {

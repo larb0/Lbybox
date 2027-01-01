@@ -62,7 +62,7 @@ function drawDial(){const max=activeVolumeCeiling();$('vol').max=max;
  const v=Math.min(max,+$('vol').value),pct=volPct(v,max),fill=max>0?v/max*100:0,a=(135+fill*2.7)*Math.PI/180;
  $('volumeCeilingLabel').textContent=dialSupply();
  dial.setAttribute('aria-valuemax',100);$('dialFill').style.strokeDasharray=fill+' 100';$('dialThumb').setAttribute('cx',150+127*Math.cos(a));$('dialThumb').setAttribute('cy',150+127*Math.sin(a));$('dialValue').textContent=pct;dial.setAttribute('aria-valuenow',pct);dial.setAttribute('aria-valuetext',pct+'%, '+dialSupply().toLowerCase());}
-function setDial(v,commit){if(dial.getAttribute('aria-disabled')==='true')return;$('vol').value=Math.max(0,Math.min(activeVolumeCeiling(),Math.round(v)));$('vol').dispatchEvent(new Event('input'));drawDial();if(commit)$('vol').dispatchEvent(new Event('change'));}
+function setDial(v,commit){if(dial.getAttribute('aria-disabled')==='true')return;$('vol').value=Math.max(0,Math.min(activeVolumeCeiling(),Math.round(v)));$('vol').dispatchEvent(new Event('input'));if(commit)$('vol').dispatchEvent(new Event('change'));}
 // ---- Volume knob (4.2) ----
 // Turned like the real knob: dragging rotates it from wherever it is, it
 // never jumps to where you touched. Slow movements make fine steps; a fast
@@ -96,7 +96,7 @@ stepRow.querySelectorAll('.vol-step').forEach(b=>{let t=null,n=0;
  b.addEventListener('pointerdown',e=>{if(b.disabled||e.button!==0)return;e.preventDefault();n=0;tick();});
  b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();volStep(+b.dataset.dir);knobSend(true);}});});
-dial.addEventListener('pointercancel',()=>{dialDragging=false;knobSend(true);render();});
+dial.addEventListener('pointercancel',()=>{dialDragging=false;render();});
 dial.addEventListener('keydown',e=>{const max=activeVolumeCeiling();let p=volPct(+$('vol').value,max);if(['ArrowUp','ArrowRight'].includes(e.key))p++;else if(['ArrowDown','ArrowLeft'].includes(e.key))p--;else if(e.key==='Home')p=0;else if(e.key==='End')p=100;else if(e.key==='PageUp')p+=10;else if(e.key==='PageDown')p-=10;else return;e.preventDefault();e.stopPropagation();setDial(Math.max(0,Math.min(100,p))/100*max,true);});
 $('vol').addEventListener('input',drawDial);$('vol').addEventListener('render',drawDial);
 
@@ -105,6 +105,7 @@ const legacyRender=render;
 render=function(){legacyRender();const conn=!!device?.gatt?.connected,ready=goldReady('s3'); $('connectOverlay').classList.toggle('hidden',conn);
  // No disconnected or absent-board actions; native disabled state also covers keyboard users.
  document.querySelectorAll('main button,main input,main select').forEach(el=>{const g=el.closest('[data-board]');el.disabled=!conn||(g&&!goldReady(g.dataset.board))||!!el.closest('.missing');});
+ if(ready){if(typeof refreshEqEditor==='function')refreshEqEditor();if(typeof refreshCapEditor==='function')refreshCapEditor();}
  dial.setAttribute('aria-disabled',!ready);dial.tabIndex=ready?0:-1;
  drawDial();
  const volPending=[...pending.values()].some(p=>p.key==='vol');

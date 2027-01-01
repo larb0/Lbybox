@@ -128,14 +128,14 @@
    end('Stopped: '+e.message+'. Nothing was changed on the speaker.');return;
   }
   msg.textContent='Checking and installing…';
-  const done=await ask('fwend','1');
-  if(done.r!=='ok'){end('Not installed: '+why(done.v||done.r)+'. The speaker carries on with its old firmware.');return;}
+  const fin=await ask('fwend','1');
+  if(fin.r!=='ok'){end('Not installed: '+why(fin.v||fin.r)+'. The speaker carries on with its old firmware.');return;}
   fill.style.width='100%';
   msg.textContent='Installed. The '+BOARD[f.board].name+' is restarting…'+(f.board==='led'?' The app reconnects by itself.':'');
   const want=f.ver,started=Date.now();
   const check=()=>{const v=BOARD[f.board].ver();
    if(v===want){end('');fwDone('✓ '+BOARD[f.board].name+' updated to '+want);return;}
-   if(!lastDevice){end('Installed. Connect again to check the version.');return;}
+   if(!lastDevice||(!device&&!reconnecting)){end('Installed. Connect again to check the version.');return;}
    if(Date.now()-started>150000){end('The '+BOARD[f.board].name+' is running '+(v||'?')+', not '+want+'. If the new firmware doesn’t start properly the board goes back to its old one by itself.');return;}
    setTimeout(check,1000);};
   setTimeout(check,4000);

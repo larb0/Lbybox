@@ -93,7 +93,7 @@ input[type=range]::-moz-range-progress{background:var(--accent);height:7px}input
 
 /* v2.9: compact independent desktop columns and categorized tuning. */
 #v-panel.on,#v-sound.on,#v-lights.on{display:block!important}
-.settings-category{padding:0;overflow:hidden}
+.settings-category{padding:0;overflow:visible}
 .settings-category>summary{padding:20px;cursor:pointer;font-size:16px;font-weight:600;line-height:1.4;list-style-position:inside}
 .settings-category>summary::marker{color:var(--accent)}
 .settings-category[open]>summary{border-bottom:1px solid var(--hair)}

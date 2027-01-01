@@ -547,7 +547,7 @@ body.has-savebar main{padding-bottom:84px}
 
   <div class="group">
     <div class="group-hd"><h2>Light behaviour</h2></div>
-    <p class="hint">Fine-tune the current six effects. Every control below maps to behaviour that is active in this firmware.</p>
+    <p class="hint">Fine-tune the current five effects. Every control below maps to behaviour that is active in this firmware.</p>
     <div class="card">
       <div class="ctl" id="ctl-lEnvAtk">
         <div class="ctl-hd"><label for="lEnvAtk">Attack</label><span class="val" id="lEnvAtkVal">0.55</span></div>
@@ -999,6 +999,8 @@ function resolveAck(a){
       : a.v === 'updating' ? 'That board is being updated. Try again when it\u2019s done.' : a.v === 'busy' ? 'Still finishing the last save. Try again in a moment.' : 'Rejected.';
     const batteryDetail = sagPoint ? 'Rejected: enter a voltage between 0 and 3 V.'
       : socPoint ? 'Rejected: enter a voltage between 10 and 14.6 V.'
+      : (p.key === 'pwAvgSec' || p.key === 'pwPctSec') ? 'Rejected: enter between 10 and 600 seconds.'
+      : p.key === 'pwLed' ? 'Rejected: enter a voltage between 0 and 1.5 V.'
       : batterySetting ? 'Rejected: keep first > second > final, cutoff at or below final, and resume at least 0.15 V above cutoff.'
       : p.key === 'pwSave' ? 'Battery settings could not be saved. Live settings remain active.'
       : p.key === 'pwReset' ? 'Defaults applied, but could not be saved. Try again.' : detail;
@@ -1874,11 +1876,7 @@ $('eqPad').addEventListener('click', e => {
   el.value = Math.round(v * 10) / 10;
   el.dispatchEvent(new Event('change'));
 });
-document.querySelectorAll('.island button').forEach(t => t.addEventListener('click', () => {
-  document.querySelectorAll('.island button').forEach(x => x.classList.toggle('on', x===t));
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+t.dataset.v));
-  window.scrollTo({top:0, behavior:'smooth'});
-}));
+// Navigation is owned by gold.js.
 
 /* ---------- keyboard ----------
    Desktop gets a real keyboard; not using it would be a waste. Space for
@@ -1899,8 +1897,9 @@ function showErr(m){ const e=$('err'); e.textContent=m; e.classList.add('on');
 
 // Opens the control link to a speaker Chrome has already let us use. Needs no
 // picker, so it also works for coming back after a restart.
-let lastDevice = null, wantDrop = false, reconnecting = false;
+let lastDevice = null, wantDrop = false, reconnecting = false, bootTimers = [];
 const onChunk = e => onState(dec.decode(e.target.value));
+function clearBootTimers(){ bootTimers.splice(0).forEach(clearTimeout); }
 async function openLink(dev){
   dev.addEventListener('gattserverdisconnected', onDrop);     // same function: only ever added once
   const srv = await dev.gatt.connect();
@@ -1908,6 +1907,7 @@ async function openLink(dev){
   const ctrl = await s.getCharacteristic(CTRL), stat = await s.getCharacteristic(STAT);
   // Only on LED firmware 4.3 and later; without it, app updates are hidden.
   const fw = await s.getCharacteristic(FWCH).catch(() => null);
+  stat.removeEventListener('characteristicvaluechanged', onChunk);
   await stat.startNotifications();
   stat.addEventListener('characteristicvaluechanged', onChunk);
   device = lastDevice = dev; ctrlChar = ctrl; statChar = stat; fwChar = fw; wantDrop = false;
@@ -1915,9 +1915,10 @@ async function openLink(dev){
   // which may predate framing. Terminate it so it parses as one frame.
   onState(dec.decode(await stat.readValue()) + '\n');
   // Subscribed by this point, so asking now actually works.
-  setTimeout(() => { send('listGet','1'); }, 200);
-  setTimeout(() => { send('ltGet','1'); send('tGet','1'); send('pwGet','1'); }, 500);
-  setTimeout(() => { send('eqGet','1'); send('capGet','1'); }, 800);
+  clearBootTimers();
+  bootTimers.push(setTimeout(() => { send('listGet','1'); }, 200));
+  bootTimers.push(setTimeout(() => { send('ltGet','1'); send('tGet','1'); send('pwGet','1'); }, 500));
+  bootTimers.push(setTimeout(() => { send('eqGet','1'); send('capGet','1'); }, 800));
   render();
 }
 const overlay = (title, text, button) => {
@@ -1940,11 +1941,18 @@ $('connectBtn').addEventListener('click', async () => {
   overlayIdle();
 });
 function onDrop(){
+  clearBootTimers();
   device=null; ctrlChar=null; statChar=null; fwChar=null; state={}; rxBuf='';
   // Clear the built-grid cache too, or a stale grid outlives its connection.
   fxNames = [];
   lastUptime = null;
+  warnedProtoMismatch = false;
   txQueue.splice(0).forEach(i => { if (i.raw) i.fail(new Error('Disconnected.')); });   // nothing queued survives a disconnect
+  for (const [s, p] of [...pending]) {
+    pending.delete(s);
+    if (p.ctl) setCtl(p.ctl, 'gone', 'Disconnected.');
+    logUpdate(s, 'gone', null);
+  }
   render();
   if (wantDrop){ wantDrop = false; overlayIdle(); }
   else reconnect();
