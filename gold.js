@@ -40,7 +40,7 @@ nav.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>goldNav
 const pairBtn=playback.querySelector('[data-cmd=btpair]');pairBtn.textContent='Pair another phone';pairBtn.classList.add('pair-new');
 playback.querySelectorAll('.transport [data-cmd]').forEach(b=>{const c=b.dataset.cmd;b.innerHTML=icon(c);b.setAttribute('aria-label',c==='play'?'Play or pause':c==='prev'?'Previous track':'Next track');});
 const dialShell=document.createElement('div');dialShell.className='dial-shell';
-dialShell.innerHTML='<div class="dial" id="volumeDial" role="slider" tabindex="0" aria-label="Speaker volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 300 300"><defs><linearGradient id="alu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".35" stop-color="#aeb4bd"/><stop offset=".55" stop-color="#e4e7eb"/><stop offset="1" stop-color="#8b929c"/></linearGradient></defs><path class="dial-track" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><path id="dialFill" class="dial-fill" pathLength="100" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><circle id="dialThumb" class="dial-thumb" r="9"/></svg><div class="dial-readout"><small>Volume</small><div class="dial-value"><b id="dialValue" style="font-weight:500">0</b><span>%</span></div><small id="volumeCeilingLabel">—</small></div></div>';
+dialShell.innerHTML='<div class="dial" id="volumeDial" role="slider" tabindex="0" aria-label="Speaker volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 300 300"><defs><linearGradient id="alu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".35" stop-color="#aeb4bd"/><stop offset=".55" stop-color="#e4e7eb"/><stop offset="1" stop-color="#8b929c"/></linearGradient><linearGradient id="goldArc" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c89a2e"/><stop offset=".45" stop-color="#f2d683"/><stop offset=".75" stop-color="#dfba59"/><stop offset="1" stop-color="#fff0bc"/></linearGradient></defs><path class="dial-track" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><path id="dialFill" class="dial-fill" pathLength="100" d="M 60.20 239.80 A 127 127 0 1 1 239.80 239.80"/><circle id="dialThumb" class="dial-thumb" r="9"/></svg><div class="dial-readout"><small>Volume</small><div class="dial-value"><b id="dialValue" style="font-weight:500">0</b><span>%</span></div><small id="volumeCeilingLabel">—</small></div></div>';
 $('ctl-vol').prepend(dialShell);$('vol').tabIndex=-1;$('vol').setAttribute('aria-hidden','true');
 const dial=$('volumeDial');let dialDragging=false;
 // The S3's own volMax is the limit actually applied (mains or battery limit,
@@ -73,7 +73,7 @@ function knobAngle(e){const r=dial.getBoundingClientRect();const dx=e.clientX-r.
  return {deg:Math.atan2(dy,dx)*180/Math.PI,far:Math.hypot(dx,dy)>r.width*0.18};}
 function knobSend(force){const now=performance.now();if(force||now-knobSentAt>120){knobSentAt=now;$('vol').dispatchEvent(new Event('change'));}}
 dial.addEventListener('pointerdown',e=>{if(e.button!==0||dial.getAttribute('aria-disabled')==='true')return;
- dialDragging=true;dial.focus();dial.setPointerCapture(e.pointerId);
+ dialDragging=true;dial.classList.add("dragging");dial.focus();dial.setPointerCapture(e.pointerId);
  const a=knobAngle(e);knobLastDeg=a.far?a.deg:null;knobLastT=performance.now();knobVal=+$('vol').value;});
 dial.addEventListener('pointermove',e=>{if(!dialDragging)return;const a=knobAngle(e),now=performance.now();
  if(!a.far){knobLastDeg=null;return;}                      // too near the centre to read a direction
@@ -84,7 +84,7 @@ dial.addEventListener('pointermove',e=>{if(!dialDragging)return;const a=knobAngl
  knobLastDeg=a.deg;knobLastT=now;
  knobVal=Math.max(0,Math.min(activeVolumeCeiling(),knobVal+d/270*activeVolumeCeiling()*gain));
  setDial(knobVal,false);knobSend(false);});
-dial.addEventListener('pointerup',e=>{if(!dialDragging)return;dialDragging=false;dial.releasePointerCapture(e.pointerId);knobSend(true);});
+dial.addEventListener('pointerup',e=>{if(!dialDragging)return;dialDragging=false;dial.classList.remove("dragging");dial.releasePointerCapture(e.pointerId);knobSend(true);});
 // - / + : one percent per tap; hold to keep going, speeding up the longer you hold.
 function volStep(dir){const max=activeVolumeCeiling();const p=volPct(+$('vol').value,max)+dir;setDial(Math.max(0,Math.min(100,p))/100*max,false);}
 const stepRow=document.createElement('div');stepRow.className='vol-steps';
@@ -96,7 +96,7 @@ stepRow.querySelectorAll('.vol-step').forEach(b=>{let t=null,n=0;
  b.addEventListener('pointerdown',e=>{if(b.disabled||e.button!==0)return;e.preventDefault();n=0;tick();});
  b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();volStep(+b.dataset.dir);knobSend(true);}});});
-dial.addEventListener('pointercancel',()=>{dialDragging=false;render();});
+dial.addEventListener('pointercancel',()=>{dialDragging=false;dial.classList.remove('dragging');render();});
 dial.addEventListener('keydown',e=>{const max=activeVolumeCeiling();let p=volPct(+$('vol').value,max);if(['ArrowUp','ArrowRight'].includes(e.key))p++;else if(['ArrowDown','ArrowLeft'].includes(e.key))p--;else if(e.key==='Home')p=0;else if(e.key==='End')p=100;else if(e.key==='PageUp')p+=10;else if(e.key==='PageDown')p-=10;else return;e.preventDefault();e.stopPropagation();setDial(Math.max(0,Math.min(100,p))/100*max,true);});
 $('vol').addEventListener('input',drawDial);$('vol').addEventListener('render',drawDial);
 
@@ -112,7 +112,7 @@ render=function(){legacyRender();const conn=!!device?.gatt?.connected,ready=gold
  if(!dialDragging&&!volPending&&Number.isFinite(state.vol)){$('vol').value=state.vol;drawDial();}
  else if(!conn){$('vol').value=0;drawDial();}
  document.querySelectorAll('input[type=range]').forEach(el=>el.style.setProperty('--fill',((+el.value-+el.min)/((+el.max-+el.min)||1)*100)+'%'));
- const playButton=playback.querySelector('.play');playButton.innerHTML=icon(state.playing?'pause':'play');playButton.setAttribute('aria-label',state.playing?'Pause':'Play');const transportPending=[...pending.values()].some(p=>['play','next','prev'].includes(p.key));playback.querySelectorAll('.transport [data-cmd]').forEach(b=>b.disabled=!goldReady('bt')||state.bt===false||state.avrc===false||transportPending);
+ const playButton=playback.querySelector('.play');playButton.innerHTML=icon(state.playing?'pause':'play');playButton.setAttribute('aria-label',state.playing?'Pause':'Play');playButton.classList.toggle('is-playing',!!state.playing);const transportPending=[...pending.values()].some(p=>['play','next','prev'].includes(p.key));playback.querySelectorAll('.transport [data-cmd]').forEach(b=>b.disabled=!goldReady('bt')||state.bt===false||state.avrc===false||transportPending);
 };
 document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input',()=>{el.style.setProperty('--fill',((+el.value-+el.min)/((+el.max-+el.min)||1)*100)+'%');}));
 goldNavigate('panel');render();

@@ -324,3 +324,230 @@ input[type=range]::-moz-range-thumb{background:var(--metal);border:1px solid #6d
 .ctl{position:relative}
 .ctl:not(#ctl-fw)>.state{position:absolute;left:0;right:0;bottom:-5px;margin:0;z-index:4;pointer-events:none}
 .ctl:not(#ctl-fw)>.ctl-msg{position:absolute;right:0;bottom:-17px;margin:0;min-height:0;max-width:100%;padding:2px 9px;border-radius:9px;background:#2a2d32;box-shadow:0 2px 8px #0007;z-index:5;pointer-events:none;text-align:right}
+
+/* ===== 6.0.0: warmer gold accents & tactile motion ===== */
+:root{
+ --gold-hi:#f6e19c;
+ --gold-mid:#dfba59;
+ --gold-deep:#b98b26;
+ --gold-metal:linear-gradient(155deg,#f8e6ab 0%,#dfba59 42%,#c1932c 78%,#efd178 100%);
+ --gold-soft:rgba(223,186,89,.12);
+ --gold-ring:rgba(223,186,89,.34);
+ --gold-glow:rgba(223,186,89,.24);
+}
+
+/* Wordmark: warm gold into brushed aluminium */
+.gold-brand{
+ background:linear-gradient(135deg,#f8e7af 0%,#dfba59 34%,#eef0f3 70%,#b3b9c2 100%);
+ background-size:180% 100%;
+ background-position:0% 50%;
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ transition:background-position .6s ease;
+}
+.gold-brand:hover{background-position:100% 50%}
+
+/* Cards: subtle warm gold specular top highlight & hover warmth */
+.group,.gold-card{
+ border-color:#302f2b;
+ box-shadow:inset 0 1px 0 rgba(246,225,156,.14),0 6px 24px rgba(0,0,0,.22);
+ transition:border-color .24s ease,box-shadow .24s ease,opacity .2s ease;
+}
+@media(hover:hover){
+ .group:hover,.gold-card:hover{
+  border-color:rgba(223,186,89,.32);
+  box-shadow:inset 0 1px 0 rgba(246,225,156,.22),0 10px 28px rgba(0,0,0,.28);
+ }
+}
+
+/* Navigation: active gold accent with smooth indicator */
+.island button{transition:color .2s ease,background-color .2s ease,border-color .2s ease,transform .16s cubic-bezier(.22,1,.36,1)}
+.island button:active{transform:scale(.95)}
+.island button.on{color:var(--gold-hi);border-color:var(--gold-mid)}
+.island button.on .nav-icon svg{filter:drop-shadow(0 0 6px rgba(223,186,89,.38))}
+@media(min-width:1000px){
+ .gold-header .island button{position:relative;overflow:hidden}
+ .gold-header .island button::before{
+  content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;
+  background:var(--gold-metal);transform:scaleY(0);opacity:0;
+  transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease;
+ }
+ .gold-header .island button.on{
+  background:linear-gradient(90deg,rgba(223,186,89,.14),rgba(223,186,89,.04));
+  color:var(--gold-hi);
+  box-shadow:inset 0 0 0 1px rgba(223,186,89,.24);
+ }
+ .gold-header .island button.on::before{transform:scaleY(1);opacity:1}
+}
+
+/* Connected status dot breathing pulse */
+.gold-status .chip.up i{
+ box-shadow:0 0 0 0 rgba(78,201,127,.55);
+ animation:statusPulse 2.8s ease-out infinite;
+}
+@keyframes statusPulse{
+ 0%{box-shadow:0 0 0 0 rgba(78,201,127,.55)}
+ 65%{box-shadow:0 0 0 6px rgba(78,201,127,0)}
+ 100%{box-shadow:0 0 0 0 rgba(78,201,127,0)}
+}
+
+/* Page switch entrance (GPU transform + opacity, zero layout shift) */
+@keyframes viewIn{
+ from{opacity:0;transform:translateY(8px)}
+ to{opacity:1;transform:translateY(0)}
+}
+.view.on{animation:viewIn .24s cubic-bezier(.22,1,.36,1) both}
+.view.on>.group,.view.on>.gold-card,.view.on>.panel-col,.view.on>details{
+ animation:viewIn .28s cubic-bezier(.22,1,.36,1) both;
+}
+.view.on>:nth-child(2){animation-delay:35ms}
+.view.on>:nth-child(3){animation-delay:65ms}
+.view.on>:nth-child(4){animation-delay:95ms}
+
+/* Volume dial: brushed gold fill arc, warm glow & tactile drag feedback */
+.dial-fill{
+ stroke:url(#goldArc);
+ filter:drop-shadow(0 0 8px rgba(223,186,89,.28));
+ transition:stroke-dasharray .18s cubic-bezier(.22,1,.36,1),filter .2s ease;
+}
+.dial.dragging .dial-fill{
+ transition:none;
+ filter:drop-shadow(0 0 14px rgba(223,186,89,.52));
+}
+.dial-thumb{
+ fill:var(--gold-hi);stroke:#fff7dc;stroke-width:2.5;
+ filter:drop-shadow(0 0 7px rgba(223,186,89,.55));
+ transition:r .16s cubic-bezier(.34,1.56,.64,1),filter .16s ease;
+}
+.dial.dragging .dial-thumb{
+ r:11;
+ filter:drop-shadow(0 0 12px rgba(246,225,156,.85));
+}
+.dial-value span{color:var(--gold-mid)}
+#volumeCeilingLabel{color:var(--gold-mid);opacity:.9}
+
+/* Volume step buttons */
+.vol-step{
+ border-color:rgba(223,186,89,.22);
+ transition:transform .14s cubic-bezier(.34,1.56,.64,1),background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.vol-step:hover:not(:disabled){border-color:var(--gold-ring);box-shadow:0 0 12px rgba(223,186,89,.16)}
+.vol-step:active:not(:disabled){transform:scale(.9);background:var(--gold-metal);color:#1a1304;border-color:var(--gold-hi)}
+
+/* Transport: brushed gold play button with live playing aura */
+.transport .play{
+ position:relative;
+ background:var(--gold-metal);color:#1a1304;border:1px solid #f4dc8c;
+ box-shadow:0 6px 20px rgba(223,186,89,.28),inset 0 1px 0 rgba(255,250,225,.55);
+ transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .22s ease,filter .18s ease;
+}
+.transport .play:hover:not(:disabled){
+ transform:translateY(-1px) scale(1.03);
+ box-shadow:0 8px 26px rgba(223,186,89,.38),inset 0 1px 0 rgba(255,250,225,.65);
+}
+.transport .play:active:not(:disabled){transform:scale(.93)}
+.transport .play.is-playing::after{
+ content:"";position:absolute;inset:-4px;border-radius:50%;
+ border:1.5px solid rgba(223,186,89,.55);pointer-events:none;
+ animation:playAura 2.2s cubic-bezier(.22,1,.36,1) infinite;
+}
+@keyframes playAura{
+ 0%{transform:scale(1);opacity:.75}
+ 100%{transform:scale(1.24);opacity:0}
+}
+.transport .skip{
+ transition:transform .16s cubic-bezier(.34,1.56,.64,1),border-color .18s ease,color .18s ease,background-color .18s ease;
+}
+.transport .skip:hover:not(:disabled){border-color:var(--gold-ring);color:var(--gold-hi)}
+.transport .skip:active:not(:disabled){transform:scale(.91)}
+
+/* Primary gold active controls: segments, switches, save bar, connect CTA */
+.seg button{transition:transform .14s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+.seg button:hover:not(.on):not(:disabled){border-color:var(--gold-ring)}
+.seg button:active:not(:disabled){transform:scale(.96)}
+.seg button.on,.save-bar-btn,#connectBtn,.connect-card #connectBtn,.connect-mark,.lock-row input:checked,input.switch:checked{
+ background:var(--gold-metal);color:#1a1304;border-color:#e8c768;
+ box-shadow:0 3px 14px rgba(223,186,89,.24),inset 0 1px 0 rgba(255,248,220,.45);
+}
+input.switch{transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
+input.switch::after{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .18s ease}
+input.switch:checked::after{background:#1a1304}
+
+/* Sliders: warm gold fill track, metallic thumb with gold ring on hover */
+input[type=range]::-webkit-slider-runnable-track{
+ background:linear-gradient(to right,var(--gold-deep) 0%,var(--gold-mid) var(--fill,0%),#38393b var(--fill,0%));
+}
+input[type=range]::-moz-range-progress{background:linear-gradient(to right,var(--gold-deep),var(--gold-mid))}
+input[type=range]::-webkit-slider-thumb{
+ border:1.5px solid rgba(246,225,156,.55);
+ transition:transform .14s cubic-bezier(.34,1.56,.64,1),box-shadow .16s ease;
+}
+input[type=range]:not(:disabled):active::-webkit-slider-thumb{
+ transform:scale(1.12);box-shadow:0 0 0 5px rgba(223,186,89,.22),0 2px 8px rgba(0,0,0,.5);
+}
+.eqb.boost .eqnum{color:var(--gold-hi)}
+
+/* Effect shelf: tactile hover lift & glowing gold selection */
+.shelf button{transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.shelf button:hover:not(:disabled){transform:translateY(-2px)}
+.shelf button:active:not(:disabled){transform:scale(.95)}
+.shelf .art{transition:border-color .2s ease,box-shadow .22s ease,opacity .2s ease}
+.shelf button.on .art{
+ border-color:var(--gold-hi);
+ box-shadow:0 0 0 1px var(--gold-mid),0 6px 20px rgba(223,186,89,.32);
+}
+.shelf button.on span{color:var(--gold-hi)}
+
+/* Collapsible settings cards & action buttons */
+.settings-category>summary{transition:color .18s ease}
+.settings-category>summary:hover{color:var(--gold-hi)}
+.settings-category>summary::marker{color:var(--gold-mid)}
+.settings-category[open]>.category-body{animation:viewIn .22s cubic-bezier(.22,1,.36,1) both}
+.row>button:not(.seg button),#otaBt,#otaLed,.fw-pick,.app-link button{
+ transition:transform .14s ease,border-color .18s ease,background-color .18s ease,box-shadow .18s ease;
+}
+.row>button:not(:disabled):hover,#otaBt:not(:disabled):hover,#otaLed:not(:disabled):hover,.fw-pick:hover,.app-link button:not(:disabled):hover{
+ border-color:var(--gold-ring);box-shadow:0 0 12px rgba(223,186,89,.12);
+}
+.row>button:not(:disabled):active,#otaBt:not(:disabled):active,#otaLed:not(:disabled):active,.fw-pick:active,.app-link button:not(:disabled):active{
+ transform:scale(.96);
+}
+
+/* Save bar & floating control confirmation pill */
+.save-bar{
+ border-color:rgba(223,186,89,.32);
+ box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 22px rgba(223,186,89,.12);
+ transition:transform .28s cubic-bezier(.22,1.18,.36,1),opacity .22s ease;
+}
+.ctl:not(#ctl-fw)>.ctl-msg:not(:empty){animation:msgPop .18s cubic-bezier(.22,1,.36,1) both}
+@keyframes msgPop{from{opacity:0;transform:translateY(3px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* Connect modal entrance & ambient gold emblem */
+.connect-card{
+ border-color:rgba(223,186,89,.28);
+ box-shadow:0 24px 70px #000a,0 0 40px rgba(223,186,89,.08);
+ animation:connectPop .32s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes connectPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.connect-mark{animation:markGlow 3.2s ease-in-out infinite}
+@keyframes markGlow{
+ 0%,100%{box-shadow:0 4px 18px rgba(223,186,89,.25),inset 0 1px 0 rgba(255,248,220,.5)}
+ 50%{box-shadow:0 6px 26px rgba(223,186,89,.48),inset 0 1px 0 rgba(255,248,220,.65)}
+}
+
+/* Firmware update progress bar: animated gold shimmer */
+.fw-bar i{
+ background:linear-gradient(90deg,var(--gold-deep),var(--gold-hi),var(--gold-mid));
+ background-size:200% 100%;
+ animation:sweep 1.8s linear infinite;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion:reduce){
+ .view.on,.view.on>*,.settings-category[open]>.category-body,.connect-card,.connect-mark,
+ .gold-status .chip.up i,.transport .play.is-playing::after,.ctl:not(#ctl-fw)>.ctl-msg,.fw-bar i{
+  animation:none!important;
+ }
+ .dial-fill,.dial-thumb,.island button,.save-bar,.shelf button,.vol-step,.transport .play,input.switch::after{
+  transition:none!important;
+ }
+}
